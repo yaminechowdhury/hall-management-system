@@ -21,21 +21,14 @@ const roomConfig = [
     { room: '404', beds: 3 }, { room: '405', beds: 2 }, { room: '406', beds: 3 }
 ];
 
-const defaultStudents = [
-    { id: '1902001', name: 'Rahim Ahmed', dept: 'CSE', room: '101', seat: 1, district: 'Barishal', phone: '01700000001', blood: 'A+', pass: '1234', pic: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80', mealOn: true, isExternal: false, mealsTaken: 28, totalPaid: 3500, mealPaid: 2000, note: '' },
-    { id: '1902002', name: 'Karim Chowdhury', dept: 'EEE', room: '101', seat: 2, district: 'Dhaka', phone: '01700000002', blood: 'B+', pass: '1234', pic: 'https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?auto=format&fit=crop&w=150&q=80', mealOn: true, isExternal: false, mealsTaken: 16, totalPaid: 4000, mealPaid: 1500, note: '' },
-    { id: '1902003', name: 'Sajid Islam', dept: 'Agri', room: '201', seat: 1, district: 'Jhenaidah', phone: '01700000003', blood: 'O+', pass: '1234', pic: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=150&q=80', mealOn: false, isExternal: false, mealsTaken: 12, totalPaid: 2500, mealPaid: 1000, note: '' },
-    { id: '1902004', name: 'Nabil Hasan', dept: 'CSE', room: '202', seat: 1, district: 'Khulna', phone: '01700000004', blood: 'AB+', pass: '1234', pic: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=150&q=80', mealOn: true, isExternal: false, mealsTaken: 24, totalPaid: 3000, mealPaid: 1800, note: '' }
-];
-
 let appState = {
-    students: [...defaultStudents],
+    students: [],
     managerPass: '1234',
     provostPass: '1234',
-    currentManagers: ['Rahim Ahmed'],
-    managerStartDate: '2026-11-01',
-    managerEndDate: '2026-11-30',
-    managerCash: 4500,
+    currentManagers: [],
+    managerStartDate: '',
+    managerEndDate: '',
+    managerCash: 0,
     specialMealThreshold: 20,
     specialMealRate: 120,
     bazarLogs: [],
@@ -91,8 +84,8 @@ async function loadDataFromSupabase() {
     try {
         const { data: stData, error: stErr } = await db.from('hostel_students').select('*');
         if (stErr) console.error('Students fetch error:', stErr);
-        if (stData && stData.length > 0) {
-            appState.students = stData.map(s => ({
+        appState.students = Array.isArray(stData)
+            ? stData.map(s => ({
                 id: s.id,
                 name: s.name,
                 dept: s.dept,
@@ -105,12 +98,12 @@ async function loadDataFromSupabase() {
                 pic: s.pic || '',
                 mealOn: s.meal_on ?? true,
                 isExternal: s.is_external ?? false,
-                mealsTaken: s.meals_taken || 0,
+                mealsTaken: Number(s.meals_taken) || 0,
                 totalPaid: Number(s.total_paid) || 0,
                 mealPaid: Number(s.meal_paid) || 0,
                 note: s.note || ''
-            }));
-        }
+            }))
+            : [];
 
         const { data: setArr, error: setErr } = await db.from('hostel_settings').select('*').eq('id', 1);
         if (setErr) console.error('Settings fetch error:', setErr);
@@ -118,65 +111,65 @@ async function loadDataFromSupabase() {
             const s = setArr[0];
             appState.managerPass = s.manager_pass || '1234';
             appState.provostPass = s.provost_pass || '1234';
-            appState.currentManagers = s.current_managers || [];
+            appState.currentManagers = Array.isArray(s.current_managers) ? s.current_managers : [];
             appState.managerStartDate = s.manager_start_date || '';
             appState.managerEndDate = s.manager_end_date || '';
             appState.managerCash = Number(s.manager_cash) || 0;
-            appState.specialMealThreshold = s.special_meal_threshold || 20;
+            appState.specialMealThreshold = Number(s.special_meal_threshold) || 20;
             appState.specialMealRate = Number(s.special_meal_rate) || 120;
         }
 
         const { data: bData, error: bErr } = await db.from('hostel_bazar_logs').select('*').order('id', { ascending: false });
         if (bErr) console.error('Bazar fetch error:', bErr);
-        if (bData) {
-            appState.bazarLogs = bData.map(b => ({
+        appState.bazarLogs = Array.isArray(bData)
+            ? bData.map(b => ({
                 id: b.id,
                 timestamp: b.timestamp,
                 items: b.items,
                 cost: Number(b.cost)
-            }));
-        }
+            }))
+            : [];
 
         const { data: mData, error: mErr } = await db.from('hostel_meal_logs').select('*').order('id', { ascending: false });
         if (mErr) console.error('Meals fetch error:', mErr);
-        if (mData) {
-            appState.mealLogs = mData.map(m => ({
+        appState.mealLogs = Array.isArray(mData)
+            ? mData.map(m => ({
                 id: m.id,
                 date: m.date,
                 shift: m.shift,
                 status: m.status,
-                rawCount: m.raw_count || 0,
+                rawCount: Number(m.raw_count) || 0,
                 weightedCount: Number(m.weighted_count) || 0,
-                stolen: m.stolen || 0,
+                stolen: Number(m.stolen) || 0,
                 menu: m.menu || '',
                 note: m.note || ''
-            }));
-        }
+            }))
+            : [];
 
         const { data: nData, error: nErr } = await db.from('hostel_notices').select('*').order('id', { ascending: false });
         if (nErr) console.error('Notices fetch error:', nErr);
-        if (nData) {
-            appState.notices = nData.map(n => ({
+        appState.notices = Array.isArray(nData)
+            ? nData.map(n => ({
                 id: n.id,
                 timestamp: n.timestamp,
                 text: n.text,
                 img: n.img || '',
                 updated: n.updated || false
-            }));
-        }
+            }))
+            : [];
 
         const { data: pData, error: pErr } = await db.from('hostel_prev_months').select('*');
         if (pErr) console.error('Prev months fetch error:', pErr);
-        if (pData) {
-            appState.previousMonths = pData.map(p => ({
+        appState.previousMonths = Array.isArray(pData)
+            ? pData.map(p => ({
                 month: p.month,
                 manager: p.manager,
                 duration: p.duration,
-                totalMeals: p.total_meals,
-                totalBazar: Number(p.total_bazar),
-                rate: Number(p.rate)
-            }));
-        }
+                totalMeals: Number(p.total_meals) || 0,
+                totalBazar: Number(p.total_bazar) || 0,
+                rate: Number(p.rate) || 0
+            }))
+            : [];
     } catch (err) {
         console.error('Unexpected Supabase connection error:', err);
     }
@@ -349,7 +342,7 @@ document.getElementById('btnAddNewStudent').addEventListener('click', async () =
         phone: phone,
         blood: blood,
         pass: '1234',
-        pic: appState.uploadedNewStudentPicDataUrl || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80',
+        pic: appState.uploadedNewStudentPicDataUrl || '',
         meal_on: true,
         is_external: false,
         meals_taken: 0,
@@ -1111,7 +1104,7 @@ document.getElementById('btnAddExternalStudent').addEventListener('click', async
 
     if (name) {
         const newExtObj = {
-            id: 'EXT-' + (appState.students.length + 1),
+            id: 'EXT-' + Date.now(),
             name: name + ' (Outside)',
             dept: dept,
             room: 'N/A',
@@ -1188,6 +1181,7 @@ document.getElementById('btnProvostLogin').addEventListener('click', () => {
     if (pass === appState.provostPass) {
         document.getElementById('provostAuthForm').style.display = 'none';
         document.getElementById('provostConsole').style.display = 'block';
+        renderProvostStudentTable();
         renderProvostNoticeList();
     } else {
         alert('Invalid Provost Admin Password! (Default is 1234)');
@@ -1245,8 +1239,15 @@ document.getElementById('btnEndManagerTerm').addEventListener('click', async () 
 
 function renderProvostStudentTable() {
     const tbody = document.getElementById('provostStudentTable');
+    if (!tbody) return;
     tbody.innerHTML = '';
-    appState.students.filter(s => !s.isExternal).forEach(st => {
+    const residents = appState.students.filter(s => !s.isExternal);
+    if (residents.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">No resident students added yet.</td></tr>`;
+        return;
+    }
+
+    residents.forEach(st => {
         const tr = document.createElement('tr');
         tr.innerHTML = `
             <td><strong>${st.name}</strong><br><small>${st.id}</small></td>
@@ -1260,7 +1261,7 @@ function renderProvostStudentTable() {
                 <input type="text" id="noteInput_${st.id}" value="${st.note}" class="form-control" placeholder="Side note..." oninput="updateNoteLocal('${st.id}', this.value)">
                 <button class="btn btn-sm" onclick="saveNoteInstant('${st.id}')">Save</button>
             </td>
-            <td><button class="btn btn-danger btn-sm" onclick="removeStudent('${st.id}')">Expel / Remove</button></td>
+            <td><button type="button" class="btn btn-danger btn-sm" onclick="removeStudent('${st.id}')">Expel / Remove</button></td>
         `;
         tbody.appendChild(tr);
     });
@@ -1305,19 +1306,32 @@ async function saveNoteInstant(stId) {
 }
 
 async function removeStudent(stId) {
-    if (confirm('Are you sure you want to remove/expel this student from the hostel?')) {
-        if (db) {
-            await db.from('hostel_students').delete().eq('id', stId);
-            await loadDataFromSupabase();
-        } else {
-            appState.students = appState.students.filter(s => s.id !== stId);
-        }
+    const target = appState.students.find(s => String(s.id) === String(stId));
+    const label = target ? `${target.name} (${target.id})` : stId;
+    if (!confirm(`Are you sure you want to remove/expel ${label} from the hostel?`)) return;
 
-        populateMealMoneyStudentSelect();
-        renderProvostStudentTable();
-        renderRooms();
-        renderMealsPage();
+    if (db) {
+        const { error } = await db.from('hostel_students').delete().eq('id', stId);
+        if (error) {
+            alert('Database Error removing student: ' + error.message);
+            return;
+        }
+        await loadDataFromSupabase();
+    } else {
+        appState.students = appState.students.filter(s => String(s.id) !== String(stId));
     }
+
+    appState.currentManagers = appState.currentManagers.filter(m => target && m !== target.name);
+    await updateSettingsSupabase();
+
+    if (appState.loggedInStudent && String(appState.loggedInStudent.id) === String(stId)) {
+        appState.loggedInStudent = null;
+        document.getElementById('studentDashboard').style.display = 'none';
+        document.getElementById('studentAuthContainer').style.display = 'block';
+    }
+
+    refreshAllUI();
+    alert(`${label} removed successfully.`);
 }
 
 function initNoticeFileUpload() {
