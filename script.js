@@ -1,10 +1,7 @@
-// Supabase Configuration
-// আপনার Supabase Project URL এবং Anon Key এখানে বসান
 const SUPABASE_URL = 'https://hdgewfuvlendrgizqqbz.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_k2fY0Ppy4HkjwMF3HI8bIw_9_vc1ziW';
-const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const db = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
-// Room and Bed Configurations
 const roomConfig = [
     { room: '101', beds: 2 }, { room: '201', beds: 2 }, { room: '202', beds: 3 },
     { room: '203', beds: 2 }, { room: '204', beds: 2 }, { room: '205', beds: 1 },
@@ -16,9 +13,15 @@ const roomConfig = [
     { room: '404', beds: 3 }, { room: '405', beds: 2 }, { room: '406', beds: 3 }
 ];
 
-// Global Application State (Synchronized with Supabase)
+const defaultStudents = [
+    { id: '1902001', name: 'Rahim Ahmed', dept: 'CSE', room: '101', seat: 1, district: 'Barishal', phone: '01700000001', blood: 'A+', pass: '1234', pic: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80', mealOn: true, isExternal: false, mealsTaken: 28, totalPaid: 3500, mealPaid: 2000, note: '' },
+    { id: '1902002', name: 'Karim Chowdhury', dept: 'EEE', room: '101', seat: 2, district: 'Dhaka', phone: '01700000002', blood: 'B+', pass: '1234', pic: 'https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?auto=format&fit=crop&w=150&q=80', mealOn: true, isExternal: false, mealsTaken: 16, totalPaid: 4000, mealPaid: 1500, note: '' },
+    { id: '1902003', name: 'Sajid Islam', dept: 'Agri', room: '201', seat: 1, district: 'Jhenaidah', phone: '01700000003', blood: 'O+', pass: '1234', pic: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=150&q=80', mealOn: false, isExternal: false, mealsTaken: 12, totalPaid: 2500, mealPaid: 1000, note: '' },
+    { id: '1902004', name: 'Nabil Hasan', dept: 'CSE', room: '202', seat: 1, district: 'Khulna', phone: '01700000004', blood: 'AB+', pass: '1234', pic: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=150&q=80', mealOn: true, isExternal: false, mealsTaken: 24, totalPaid: 3000, mealPaid: 1800, note: '' }
+];
+
 let appState = {
-    students: [],
+    students: [...defaultStudents],
     managerPass: '1234',
     provostPass: '1234',
     currentManagers: ['Rahim Ahmed'],
@@ -43,15 +46,11 @@ let tempSelectedStudent = null;
 let overallChartInstance = null;
 let stChartInstance = null;
 
-// Initial Load Handler
 document.addEventListener('DOMContentLoaded', async () => {
     initNavigation();
     initSpecialMealUI();
     initNoticeFileUpload();
     initNewStudentForm();
-
-    // Fetch live data from Supabase DB
-    await loadDataFromSupabase();
 
     renderRooms();
     renderMealsPage();
@@ -64,6 +63,21 @@ document.addEventListener('DOMContentLoaded', async () => {
     updateManagerBannerUI();
     renderProvostStudentTable();
     renderManagerToggleTable();
+
+    if (db) {
+        await loadDataFromSupabase();
+        renderRooms();
+        renderMealsPage();
+        renderBazarPage();
+        renderAnalyticsChart();
+        renderNotices();
+        renderPreviousMonthsPage();
+        populateProvostManagerSelect();
+        populateMealMoneyStudentSelect();
+        updateManagerBannerUI();
+        renderProvostStudentTable();
+        renderManagerToggleTable();
+    }
 });
 
 // Fetch All Tables Data from Supabase
