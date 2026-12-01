@@ -6,6 +6,14 @@
     <title>PrSTU Boys Hostel Management System</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        if (!window.supabase) {
+            const fallbackScript = document.createElement('script');
+            fallbackScript.src = 'https://unpkg.com/@supabase/supabase-js@2';
+            document.head.appendChild(fallbackScript);
+        }
+    </script>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -44,36 +52,18 @@
     </div>
 
     <main>
-        <!-- 1(i) Rooms & Beds -->
         <div id="page-rooms" class="page active">
-            <div class="section-header">
-                <h2>Rooms & Bed Occupancy</h2>
-            </div>
-
+            <div class="section-header"><h2>Rooms & Bed Occupancy</h2></div>
             <div class="card-grid">
-                <div class="stat-card">
-                    <h3>Total Beds</h3>
-                    <div class="value" id="statTotalBeds">0</div>
-                </div>
-                <div class="stat-card">
-                    <h3>Occupied Beds</h3>
-                    <div class="value" id="statOccupiedBeds" style="color: var(--primary-light);">0</div>
-                </div>
-                <div class="stat-card">
-                    <h3>Vacant Beds</h3>
-                    <div class="value" id="statVacantBeds" style="color: var(--success);">0</div>
-                </div>
+                <div class="stat-card"><h3>Total Beds</h3><div class="value" id="statTotalBeds">0</div></div>
+                <div class="stat-card"><h3>Occupied Beds</h3><div class="value" id="statOccupiedBeds" style="color: var(--primary-light);">0</div></div>
+                <div class="stat-card"><h3>Vacant Beds</h3><div class="value" id="statVacantBeds" style="color: var(--success);">0</div></div>
             </div>
-
             <div class="room-grid" id="roomGridContainer"></div>
         </div>
 
-        <!-- 1(ii) Student Portal -->
         <div id="page-student-portal" class="page">
-            <div class="section-header">
-                <h2>Student Portal Login</h2>
-            </div>
-            
+            <div class="section-header"><h2>Student Portal Login</h2></div>
             <div id="studentAuthContainer" class="custom-form" style="max-width: 400px; margin: 0 auto;">
                 <div class="form-group">
                     <label>Select Student Name</label>
@@ -86,7 +76,6 @@
                     <input type="password" id="studentPasswordInput" class="form-control" placeholder="Enter password">
                 </div>
                 <button class="btn" style="width: 100%;" id="btnStudentLogin">Login to Portal</button>
-                
                 <div style="text-align: center; margin-top: 15px;">
                     <a href="#" id="linkForgotPassword" style="color: var(--primary-light); font-size: 13px; text-decoration: none;">Forgot Password? Reset via Phone SMS</a>
                 </div>
@@ -94,7 +83,6 @@
 
             <div id="forgotPassSection" class="custom-form" style="max-width: 400px; margin: 20px auto 0; display: none;">
                 <h3>Reset Student Password</h3>
-                <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 10px;">Select student name first, then click send OTP.</p>
                 <button class="btn btn-success" style="width: 100%; margin-bottom: 10px;" id="btnSendOtp">Send Code to Phone</button>
                 <div id="otpInputGroup" style="display: none;">
                     <div class="form-group">
@@ -114,13 +102,11 @@
                     <h2 id="stDashName">Student Dashboard</h2>
                     <button class="btn btn-danger" id="stLogoutBtn">Logout</button>
                 </div>
-
                 <div class="dashboard-layout">
                     <div class="custom-form" style="text-align: center;">
                         <img src="" id="stDashPic" class="profile-img-lg" alt="Student Photo">
                         <h3 id="stDashFullName">Name</h3>
                         <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 15px;" id="stDashDept">Dept</p>
-                        
                         <div style="text-align: left; font-size: 14px; line-height: 1.8;">
                             <div><strong>ID:</strong> <span id="stDashID"></span></div>
                             <div><strong>Home District:</strong> <span id="stDashDistrict"></span></div>
@@ -130,14 +116,12 @@
                             <div><strong>Total Paid (Hall Fee):</strong> <span id="stDashTotalPaid" style="color: var(--success); font-weight: bold;"></span></div>
                             <div><strong>Meal Deposit Paid:</strong> <span id="stDashMealPaid" style="color: var(--primary); font-weight: bold;"></span></div>
                         </div>
-
                         <div style="margin-top: 20px; border-top: 1px solid #e2e8f0; padding-top: 15px; text-align: left;">
-                            <label style="font-size: 12px; font-weight: 600; display: block; margin-bottom: 6px;">Upload Picture from PC or Mobile</label>
+                            <label style="font-size: 12px; font-weight: 600; display: block; margin-bottom: 6px;">Upload Picture</label>
                             <input type="file" id="stPicFileInput" accept="image/*" class="form-control" style="margin-bottom: 8px;">
                             <button class="btn btn-success" style="width: 100%;" id="btnUpdateStPic">Save Uploaded Picture</button>
                         </div>
                     </div>
-
                     <div>
                         <div class="custom-form">
                             <h3>Personal Meal Analytics</h3>
@@ -146,12 +130,7 @@
                         <div class="table-responsive">
                             <table>
                                 <thead>
-                                    <tr>
-                                        <th>Date</th>
-                                        <th>Lunch (60% / 1.2x)</th>
-                                        <th>Dinner (40% / 0.8x)</th>
-                                        <th>Total Meals</th>
-                                    </tr>
+                                    <tr><th>Date</th><th>Lunch (60% / 1.2x)</th><th>Dinner (40% / 0.8x)</th><th>Total Meals</th></tr>
                                 </thead>
                                 <tbody id="studentMealHistoryTable"></tbody>
                             </table>
@@ -161,137 +140,73 @@
             </div>
         </div>
 
-        <!-- 1(iii) Meals -->
         <div id="page-meals" class="page">
-            <div class="section-header">
-                <h2>Meals Overview & Status</h2>
-            </div>
-
+            <div class="section-header"><h2>Meals Overview & Status</h2></div>
             <div class="banner-alert" id="mealRateBanner">
                 <i class="fa-solid fa-calculator"></i> Current Month Meal Rate: <strong><span id="calculatedMealRate">0.00</span> BDT/meal</strong> | <span id="managerFreeShareInfo">Manager Free Share: 100%</span>
             </div>
-
             <div class="banner-alert" id="specialThresholdBanner" style="background-color: #f3e8ff; border-color: #d8b4fe; color: #6b21a8;">
                 <i class="fa-solid fa-star"></i> Special Meal Rule: Regular students with fewer than <strong><span id="specialThresholdDisplay">20</span></strong> meals pay the Special Meal rate (<strong><span id="specialRateDisplay">120</span> BDT</strong>).
             </div>
-
             <div class="banner-alert" style="background-color: #fef3c7; border-color: #fde68a; color: #92400e;" id="activeShiftAlert">
                 <i class="fa-solid fa-clock"></i> <span id="activeShiftText">Shift Info Loading...</span>
             </div>
-
             <div class="card-grid">
-                <div class="stat-card">
-                    <h3>Manager Cash-in-Hand</h3>
-                    <div class="value" id="statManagerCash">0 BDT</div>
-                </div>
-                <div class="stat-card">
-                    <h3>Total Weighted Meals (Month)</h3>
-                    <div class="value" id="statTotalMealsMonth">0</div>
-                </div>
-                <div class="stat-card">
-                    <h3>Stolen Meals Logged</h3>
-                    <div class="value" id="statStolenMeals" style="color: var(--danger);">0</div>
-                </div>
+                <div class="stat-card"><h3>Manager Cash-in-Hand</h3><div class="value" id="statManagerCash">0 BDT</div></div>
+                <div class="stat-card"><h3>Total Weighted Meals (Month)</h3><div class="value" id="statTotalMealsMonth">0</div></div>
+                <div class="stat-card"><h3>Stolen Meals Logged</h3><div class="value" id="statStolenMeals" style="color: var(--danger);">0</div></div>
             </div>
-
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 15px; margin-bottom: 25px;">
                 <div class="student-status-list">
-                    <div class="student-status-title">
-                        <span>Meal Active Students</span>
-                        <span class="pill pill-success" id="countActiveMeal">0</span>
-                    </div>
+                    <div class="student-status-title"><span>Meal Active Students</span><span class="pill pill-success" id="countActiveMeal">0</span></div>
                     <ul id="listActiveMeal" style="list-style: none; font-size: 14px; max-height: 220px; overflow-y: auto;"></ul>
                 </div>
-
                 <div class="student-status-list">
-                    <div class="student-status-title">
-                        <span>External Mealers (Meal Active)</span>
-                        <span class="pill pill-warning" id="countExternalMeal">0</span>
-                    </div>
+                    <div class="student-status-title"><span>External Mealers (Meal Active)</span><span class="pill pill-warning" id="countExternalMeal">0</span></div>
                     <ul id="listExternalMeal" style="list-style: none; font-size: 14px; max-height: 220px; overflow-y: auto;"></ul>
                 </div>
-
                 <div class="student-status-list">
-                    <div class="student-status-title">
-                        <span>Hall Residents (Meal OFF)</span>
-                        <span class="pill pill-danger" id="countOffMeal">0</span>
-                    </div>
+                    <div class="student-status-title"><span>Hall Residents (Meal OFF)</span><span class="pill pill-danger" id="countOffMeal">0</span></div>
                     <ul id="listOffMeal" style="list-style: none; font-size: 14px; max-height: 220px; overflow-y: auto;"></ul>
                 </div>
             </div>
-
             <div class="table-responsive">
                 <h3 style="padding: 15px; color: var(--primary);">Meal Schedule, Off Reasons & Special Meal Log</h3>
                 <table>
                     <thead>
-                        <tr>
-                            <th>Date</th>
-                            <th>Shift</th>
-                            <th>Status / Type</th>
-                            <th>Raw Meals</th>
-                            <th>Weighted (1.2 / 0.8)</th>
-                            <th>Stolen</th>
-                            <th>Menu / Reason / Extra Details</th>
-                        </tr>
+                        <tr><th>Date</th><th>Shift</th><th>Status / Type</th><th>Raw Meals</th><th>Weighted (1.2 / 0.8)</th><th>Stolen</th><th>Menu / Reason / Extra Details</th></tr>
                     </thead>
                     <tbody id="mealLogsTableBody"></tbody>
                 </table>
             </div>
         </div>
 
-        <!-- 1(iv) Bazar Expenses -->
         <div id="page-bazar" class="page">
-            <div class="section-header">
-                <h2>Bazar Expenses Log</h2>
-            </div>
-
+            <div class="section-header"><h2>Bazar Expenses Log</h2></div>
             <div class="table-responsive">
                 <table>
-                    <thead>
-                        <tr>
-                            <th>Date & Time</th>
-                            <th>Bazar Items / Text Summary</th>
-                            <th>Cost (BDT)</th>
-                        </tr>
-                    </thead>
+                    <thead><tr><th>Date & Time</th><th>Bazar Items / Text Summary</th><th>Cost (BDT)</th></tr></thead>
                     <tbody id="bazarTableBody"></tbody>
-                    <tfoot>
-                        <tr style="background: #f1f5f9; font-weight: bold;">
-                            <td colspan="2" style="text-align: right;">Total Bazar Expense:</td>
-                            <td id="totalBazarCostCell">0 BDT</td>
-                        </tr>
-                    </tfoot>
+                    <tfoot><tr style="background: #f1f5f9; font-weight: bold;"><td colspan="2" style="text-align: right;">Total Bazar Expense:</td><td id="totalBazarCostCell">0 BDT</td></tr></tfoot>
                 </table>
             </div>
         </div>
 
-        <!-- 1(v) Meal Analytics -->
         <div id="page-analytics" class="page">
-            <div class="section-header">
-                <h2>Full Term Daily Meal Analytics (Lunch & Dinner)</h2>
-            </div>
+            <div class="section-header"><h2>Full Term Daily Meal Analytics (Lunch & Dinner)</h2></div>
             <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px;">
                 Manager Term: <strong id="analyticsTermRange">Not Set Yet</strong> | Lunch Factor: <strong>1.2 (60%)</strong> | Dinner Factor: <strong>0.8 (40%)</strong> | <span id="analyticsMgrSplit">Manager Free Split: 100%</span>
             </p>
-            <div class="custom-form">
-                <canvas id="overallMealAnalyticsChart" style="max-height: 360px;"></canvas>
-            </div>
+            <div class="custom-form"><canvas id="overallMealAnalyticsChart" style="max-height: 360px;"></canvas></div>
         </div>
 
-        <!-- 1(vi) Notice Board -->
         <div id="page-notice" class="page">
-            <div class="section-header">
-                <h2>Hostel Notice Board</h2>
-            </div>
+            <div class="section-header"><h2>Hostel Notice Board</h2></div>
             <div id="noticeContainer"></div>
         </div>
 
-        <!-- 2(i) Meal Manager Portal -->
         <div id="page-manager-portal" class="page">
-            <div class="section-header">
-                <h2>Meal Manager Portal</h2>
-            </div>
-
+            <div class="section-header"><h2>Meal Manager Portal</h2></div>
             <div id="managerAuthForm" class="custom-form" style="max-width: 400px; margin: 0 auto;">
                 <div class="form-group">
                     <label>Manager Access Password (Default: 1234)</label>
@@ -305,7 +220,6 @@
                     <i class="fa-solid fa-circle-info"></i> Appointed Managers (1–3): <strong id="mgrActiveList">None</strong> | <span id="mgrFreeShareBadge">Free Share: 100%</span> | Active Period: <strong id="mgrPeriodDisplay">Not Started</strong>
                 </div>
 
-                <!-- Manager Personal Start & End Date Control -->
                 <div class="custom-form" style="background: #f0f9ff; border: 1px solid #bae6fd;">
                     <h3>Set Your Manager Start & End Date</h3>
                     <div style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; margin-top: 10px;">
@@ -315,7 +229,6 @@
                     </div>
                 </div>
 
-                <!-- Update Student Meal Money Deposit -->
                 <div class="custom-form" style="background: #ecfdf5; border: 1px solid #a7f3d0;">
                     <h3>Update Student Meal Money Deposit</h3>
                     <div style="display: grid; grid-template-columns: 2fr 1fr auto; gap: 10px; margin-top: 10px;">
@@ -333,7 +246,6 @@
                     </div>
                 </div>
 
-                <!-- Meal Off / Reason Logger -->
                 <div class="custom-form" style="background: #fff1f2; border: 1px solid #fecdd3;">
                     <h3>Log Off Meal with Reason (Lunch or Dinner)</h3>
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px;">
@@ -350,7 +262,6 @@
                     <button class="btn btn-danger" id="btnLogMealOff">Mark Shift Meal OFF</button>
                 </div>
 
-                <!-- Special Meal Control -->
                 <div class="custom-form" style="background: #eff6ff; border: 1px solid #bfdbfe;">
                     <h3>Special Meal Mode</h3>
                     <div style="display: flex; align-items: center; gap: 10px; margin: 10px 0;">
@@ -402,7 +313,6 @@
 
                 <div class="custom-form">
                     <h3>Update Daily Bazar Expense</h3>
-                    <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 10px;">Timestamp will automatically attach to current date & time.</p>
                     <div class="form-group">
                         <label>Bazar Details (Items List)</label>
                         <textarea id="mgrBazarItems" class="form-control" rows="3" placeholder="e.g. Rice 50kg, Mustard Oil 5L"></textarea>
@@ -446,35 +356,20 @@
             </div>
         </div>
 
-        <!-- 2(ii) Previous Month Meal Details -->
         <div id="page-prev-months" class="page">
-            <div class="section-header">
-                <h2>Previous Months Meal Details & Records</h2>
-            </div>
-
+            <div class="section-header"><h2>Previous Months Meal Details & Records</h2></div>
             <div class="table-responsive">
                 <table>
                     <thead>
-                        <tr>
-                            <th>Month / Year</th>
-                            <th>Appointed Meal Manager(s)</th>
-                            <th>Term Duration</th>
-                            <th>Total Meals Served</th>
-                            <th>Total Bazar Cost</th>
-                            <th>Final Meal Rate</th>
-                        </tr>
+                        <tr><th>Month / Year</th><th>Appointed Meal Manager(s)</th><th>Term Duration</th><th>Total Meals Served</th><th>Total Bazar Cost</th><th>Final Meal Rate</th></tr>
                     </thead>
                     <tbody id="prevMonthsTableBody"></tbody>
                 </table>
             </div>
         </div>
 
-        <!-- 2(iii) Provost Admin Console -->
         <div id="page-provost-admin" class="page">
-            <div class="section-header">
-                <h2>Provost Admin Console</h2>
-            </div>
-
+            <div class="section-header"><h2>Provost Admin Console</h2></div>
             <div id="provostAuthForm" class="custom-form" style="max-width: 400px; margin: 0 auto;">
                 <div class="form-group">
                     <label>Provost Password (Default: 1234)</label>
@@ -492,96 +387,55 @@
                     </div>
                 </div>
 
-                <!-- Add New Resident Student & Full Details -->
                 <div class="custom-form" style="background: #f0fdf4; border: 1px solid #bbf7d0;">
                     <h3>Add New Student & Student Details</h3>
                     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-top: 10px;">
-                        <div class="form-group">
-                            <label>Full Name *</label>
-                            <input type="text" id="newStName" class="form-control" placeholder="e.g. Mahmudul Hasan">
-                        </div>
-                        <div class="form-group">
-                            <label>Student ID *</label>
-                            <input type="text" id="newStId" class="form-control" placeholder="e.g. 2402015">
-                        </div>
-                        <div class="form-group">
-                            <label>Department *</label>
-                            <input type="text" id="newStDept" class="form-control" placeholder="e.g. CSE">
-                        </div>
-                        <div class="form-group">
-                            <label>Room No. *</label>
-                            <select id="newStRoom" class="form-control"></select>
-                        </div>
-                        <div class="form-group">
-                            <label>Seat No. *</label>
-                            <select id="newStSeat" class="form-control"></select>
-                        </div>
-                        <div class="form-group">
-                            <label>Home District *</label>
-                            <input type="text" id="newStDistrict" class="form-control" placeholder="e.g. Pirojpur">
-                        </div>
-                        <div class="form-group">
-                            <label>Phone Number *</label>
-                            <input type="text" id="newStPhone" class="form-control" placeholder="e.g. 01711000000">
-                        </div>
-                        <div class="form-group">
-                            <label>Blood Group</label>
-                            <input type="text" id="newStBlood" class="form-control" placeholder="e.g. O+">
-                        </div>
-                        <div class="form-group">
-                            <label>Profile Photo (PC / Mobile)</label>
-                            <input type="file" id="newStPicFile" accept="image/*" class="form-control">
-                        </div>
+                        <div class="form-group"><label>Full Name *</label><input type="text" id="newStName" class="form-control"></div>
+                        <div class="form-group"><label>Student ID *</label><input type="text" id="newStId" class="form-control"></div>
+                        <div class="form-group"><label>Department *</label><input type="text" id="newStDept" class="form-control"></div>
+                        <div class="form-group"><label>Room No. *</label><select id="newStRoom" class="form-control"></select></div>
+                        <div class="form-group"><label>Seat No. *</label><select id="newStSeat" class="form-control"></select></div>
+                        <div class="form-group"><label>Home District *</label><input type="text" id="newStDistrict" class="form-control"></div>
+                        <div class="form-group"><label>Phone Number *</label><input type="text" id="newStPhone" class="form-control"></div>
+                        <div class="form-group"><label>Blood Group</label><input type="text" id="newStBlood" class="form-control"></div>
+                        <div class="form-group"><label>Profile Photo</label><input type="file" id="newStPicFile" accept="image/*" class="form-control"></div>
                     </div>
                     <button class="btn btn-success" id="btnAddNewStudent"><i class="fa-solid fa-user-plus"></i> Add Student to Hall</button>
                 </div>
 
-                <!-- Provost Only Appoints Managers (1 to 3) -->
                 <div class="custom-form">
                     <h3>Appoint Meal Managers (Select 1 to 3 Students)</h3>
                     <div id="currentManagerBanner" style="font-weight: 600; color: var(--primary); margin-bottom: 10px;">Current Managers: None</div>
-                    <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 10px;">Provost appoints the manager(s); start & end dates are managed by the manager(s).</p>
-                    
                     <div class="form-group">
                         <label>Select 1 to 3 Meal Managers</label>
                         <select id="provostManagerSelect" class="form-control" multiple size="4"></select>
                     </div>
-
                     <div style="margin-top: 10px; display: flex; gap: 10px;">
                         <button class="btn" id="btnAssignManager">Appoint Selected Managers (1–3)</button>
                         <button class="btn btn-danger" id="btnEndManagerTerm">Remove Manager Appointment</button>
                     </div>
                 </div>
 
-                <!-- Manage Total Paid & Instant Note -->
                 <div class="custom-form">
                     <h3>Manage Resident Students & Total Paid Hall Fees</h3>
                     <div class="table-responsive" style="max-height: 350px; overflow-y: auto;">
                         <table>
                             <thead>
-                                <tr>
-                                    <th>Name & ID</th>
-                                    <th>Room</th>
-                                    <th>Total Paid (BDT)</th>
-                                    <th>Add New Payment (BDT)</th>
-                                    <th>Note</th>
-                                    <th>Action</th>
-                                </tr>
+                                <tr><th>Name & ID</th><th>Room</th><th>Total Paid (BDT)</th><th>Add New Payment (BDT)</th><th>Note</th><th>Action</th></tr>
                             </thead>
                             <tbody id="provostStudentTable"></tbody>
                         </table>
                     </div>
                 </div>
 
-                <!-- Publish / Update Notice with File Upload -->
                 <div class="custom-form">
                     <h3 id="noticeFormTitle">Publish New Notice</h3>
                     <div class="form-group">
                         <label>Notice Content</label>
-                        <textarea id="noticeMsgInput" class="form-control" rows="3" placeholder="Write notice here..."></textarea>
+                        <textarea id="noticeMsgInput" class="form-control" rows="3"></textarea>
                     </div>
                     <div class="form-group">
-                        <label>Upload Image from PC or Mobile (Optional)</label>
+                        <label>Upload Image (Optional)</label>
                         <input type="file" id="noticeImgFileInput" accept="image/*" class="form-control">
                     </div>
                     <div style="display: flex; gap: 10px;">
@@ -594,7 +448,6 @@
         </div>
     </main>
 
-    <!-- Modals -->
     <div class="modal" id="studentDetailModal">
         <div class="modal-content">
             <button class="modal-close" onclick="closeModal('studentDetailModal')"><i class="fa-solid fa-xmark"></i></button>
@@ -627,22 +480,9 @@
             <button class="modal-close" onclick="closeModal('mgrShiftPopupModal')"><i class="fa-solid fa-xmark"></i></button>
             <h3 id="shiftPopupTitle">Meal Count Entry</h3>
             <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 15px;" id="shiftPopupSub">Update counts for current meal shift.</p>
-
-            <div class="form-group">
-                <label>Stolen Meals Count (This Shift)</label>
-                <input type="number" id="shiftStolenCount" class="form-control" value="0" min="0">
-            </div>
-
-            <div class="form-group">
-                <label>Total Served Count Override (Optional)</label>
-                <input type="number" id="shiftTotalOverride" class="form-control" placeholder="Auto-calculated if blank">
-            </div>
-
-            <div class="form-group">
-                <label>If Served Count exceeds expected, specify Reason:</label>
-                <textarea id="shiftExcessReason" class="form-control" rows="2" placeholder="Reason for excess meals..."></textarea>
-            </div>
-
+            <div class="form-group"><label>Stolen Meals Count (This Shift)</label><input type="number" id="shiftStolenCount" class="form-control" value="0" min="0"></div>
+            <div class="form-group"><label>Total Served Count Override (Optional)</label><input type="number" id="shiftTotalOverride" class="form-control"></div>
+            <div class="form-group"><label>If Served Count exceeds expected, specify Reason:</label><textarea id="shiftExcessReason" class="form-control" rows="2"></textarea></div>
             <button class="btn btn-success" style="width: 100%;" id="btnSubmitShiftUpdate">Confirm & Publish Update</button>
         </div>
     </div>

@@ -1,6 +1,14 @@
 const SUPABASE_URL = 'https://hdgewfuvlendrgizqqbz.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_k2fY0Ppy4HkjwMF3HI8bIw_9_vc1ziW';
-const db = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+function getSupabaseClient() {
+    if (window.supabase && typeof window.supabase.createClient === 'function') {
+        return window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    }
+    return null;
+}
+
+let db = getSupabaseClient();
 
 const roomConfig = [
     { room: '101', beds: 2 }, { room: '201', beds: 2 }, { room: '202', beds: 3 },
@@ -46,12 +54,7 @@ let tempSelectedStudent = null;
 let overallChartInstance = null;
 let stChartInstance = null;
 
-document.addEventListener('DOMContentLoaded', async () => {
-    initNavigation();
-    initSpecialMealUI();
-    initNoticeFileUpload();
-    initNewStudentForm();
-
+function refreshAllUI() {
     renderRooms();
     renderMealsPage();
     renderBazarPage();
@@ -63,27 +66,29 @@ document.addEventListener('DOMContentLoaded', async () => {
     updateManagerBannerUI();
     renderProvostStudentTable();
     renderManagerToggleTable();
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+    initNavigation();
+    initSpecialMealUI();
+    initNoticeFileUpload();
+    initNewStudentForm();
+    refreshAllUI();
+
+    if (!db) {
+        await new Promise(resolve => setTimeout(resolve, 400));
+        db = getSupabaseClient();
+    }
 
     if (db) {
         await loadDataFromSupabase();
-        renderRooms();
-        renderMealsPage();
-        renderBazarPage();
-        renderAnalyticsChart();
-        renderNotices();
-        renderPreviousMonthsPage();
-        populateProvostManagerSelect();
-        populateMealMoneyStudentSelect();
-        updateManagerBannerUI();
-        renderProvostStudentTable();
-        renderManagerToggleTable();
+        refreshAllUI();
     }
 });
 
-// Fetch All Tables Data from Supabase
 async function loadDataFromSupabase() {
+    if (!db) return;
     try {
-        // 1. Fetch Students
         const { data: stData, error: stErr } = await db.from('hostel_students').select('*');
         if (stErr) console.error('Students fetch error:', stErr);
         if (stData && stData.length > 0) {
@@ -107,7 +112,6 @@ async function loadDataFromSupabase() {
             }));
         }
 
-        // 2. Fetch Global Settings
         const { data: setArr, error: setErr } = await db.from('hostel_settings').select('*').eq('id', 1);
         if (setErr) console.error('Settings fetch error:', setErr);
         if (setArr && setArr[0]) {
@@ -122,7 +126,6 @@ async function loadDataFromSupabase() {
             appState.specialMealRate = Number(s.special_meal_rate) || 120;
         }
 
-        // 3. Fetch Bazar Logs
         const { data: bData, error: bErr } = await db.from('hostel_bazar_logs').select('*').order('id', { ascending: false });
         if (bErr) console.error('Bazar fetch error:', bErr);
         if (bData) {
@@ -134,7 +137,6 @@ async function loadDataFromSupabase() {
             }));
         }
 
-        // 4. Fetch Meal Logs
         const { data: mData, error: mErr } = await db.from('hostel_meal_logs').select('*').order('id', { ascending: false });
         if (mErr) console.error('Meals fetch error:', mErr);
         if (mData) {
@@ -151,7 +153,6 @@ async function loadDataFromSupabase() {
             }));
         }
 
-        // 5. Fetch Notices
         const { data: nData, error: nErr } = await db.from('hostel_notices').select('*').order('id', { ascending: false });
         if (nErr) console.error('Notices fetch error:', nErr);
         if (nData) {
@@ -164,7 +165,6 @@ async function loadDataFromSupabase() {
             }));
         }
 
-        // 6. Fetch Previous Months Details
         const { data: pData, error: pErr } = await db.from('hostel_prev_months').select('*');
         if (pErr) console.error('Prev months fetch error:', pErr);
         if (pData) {
@@ -182,8 +182,8 @@ async function loadDataFromSupabase() {
     }
 }
 
-// Sync Settings changes back to Supabase
 async function updateSettingsSupabase() {
+    if (!db) return;
     await db.from('hostel_settings').upsert({
         id: 1,
         manager_pass: appState.managerPass,
@@ -197,7 +197,6 @@ async function updateSettingsSupabase() {
     });
 }
 
-// Navigation Drawer & Menu Control
 function initNavigation() {
     const drawer = document.getElementById('drawer');
     const overlay = document.getElementById('drawerOverlay');
@@ -239,19 +238,16 @@ function closeModal(id) {
     document.getElementById(id).classList.remove('active');
 }
 
-// Weighting Rules: Lunch = 1.2 (60%), Dinner = 0.8 (40%)
 function getShiftWeightFactor(shift) {
     return shift === 'Lunch' ? 1.2 : 0.8;
 }
 
-// Calculate Free Share per manager (1 to 3 managers split 100% total)
 function getManagerFreeSharePercent() {
     const count = appState.currentManagers.length;
     if (count <= 0) return 0;
     return Number((100 / count).toFixed(2));
 }
 
-// Calculate manager's charged factor (1 - free_ratio)
 function getManagerChargedFactor() {
     const count = appState.currentManagers.length;
     if (count <= 0) return 1;
@@ -259,7 +255,6 @@ function getManagerChargedFactor() {
     return Math.max(0, 1 - freeRatio);
 }
 
-// Calculate total weighted meals in shift
 function calculateWeightedMeals(activeStudentList, extraCount = 0, shift = 'Lunch') {
     const factor = getShiftWeightFactor(shift);
     const mgrChargedFactor = getManagerChargedFactor();
@@ -275,7 +270,6 @@ function calculateWeightedMeals(activeStudentList, extraCount = 0, shift = 'Lunc
     return Number(weighted.toFixed(2));
 }
 
-// Initialize Add Student Form Dropdowns
 function initNewStudentForm() {
     const roomSel = document.getElementById('newStRoom');
     const seatSel = document.getElementById('newStSeat');
@@ -318,7 +312,6 @@ function initNewStudentForm() {
     });
 }
 
-// Add New Student Action
 document.getElementById('btnAddNewStudent').addEventListener('click', async () => {
     const name = document.getElementById('newStName').value.trim();
     const id = document.getElementById('newStId').value.trim();
@@ -365,13 +358,23 @@ document.getElementById('btnAddNewStudent').addEventListener('click', async () =
         note: ''
     };
 
-    const { error } = await db.from('hostel_students').insert([newStudentRecord]);
-    if (error) {
-        alert('Database Error inserting student: ' + error.message);
-        return;
+    if (db) {
+        const { error } = await db.from('hostel_students').insert([newStudentRecord]);
+        if (error) {
+            alert('Database Error inserting student: ' + error.message);
+            return;
+        }
+        await loadDataFromSupabase();
+    } else {
+        appState.students.push({
+            ...newStudentRecord,
+            mealOn: newStudentRecord.meal_on,
+            isExternal: newStudentRecord.is_external,
+            mealsTaken: newStudentRecord.meals_taken,
+            totalPaid: newStudentRecord.total_paid,
+            mealPaid: newStudentRecord.meal_paid
+        });
     }
-
-    await loadDataFromSupabase();
 
     appState.uploadedNewStudentPicDataUrl = '';
     document.getElementById('newStName').value = '';
@@ -382,16 +385,10 @@ document.getElementById('btnAddNewStudent').addEventListener('click', async () =
     document.getElementById('newStBlood').value = '';
     document.getElementById('newStPicFile').value = '';
 
-    renderRooms();
-    renderMealsPage();
-    populateProvostManagerSelect();
-    populateMealMoneyStudentSelect();
-    renderProvostStudentTable();
-    renderManagerToggleTable();
+    refreshAllUI();
     alert(`Added ${name} (${id}) to Room ${room}, Seat ${seat}!`);
 });
 
-// Render Room & Bed Cards
 function renderRooms() {
     const container = document.getElementById('roomGridContainer');
     container.innerHTML = '';
@@ -427,7 +424,6 @@ function renderRooms() {
     document.getElementById('statVacantBeds').innerText = totalBedsCount - occupiedBedsCount;
 }
 
-// Display Detailed Student Pop-up Modal
 function showStudentModal(stId) {
     const student = appState.students.find(s => s.id === stId);
     if (!student) return;
@@ -444,7 +440,6 @@ function showStudentModal(stId) {
     document.getElementById('studentDetailModal').classList.add('active');
 }
 
-// Student Login Select Modal
 document.getElementById('btnOpenStudentSelect').addEventListener('click', () => {
     const listContainer = document.getElementById('studentSelectList');
     listContainer.innerHTML = '';
@@ -464,7 +459,6 @@ document.getElementById('btnOpenStudentSelect').addEventListener('click', () => 
     document.getElementById('studentSelectModal').classList.add('active');
 });
 
-// Student Login Action
 document.getElementById('btnStudentLogin').addEventListener('click', () => {
     if (!tempSelectedStudent) { alert('Please select a student name'); return; }
     const pass = document.getElementById('studentPasswordInput').value;
@@ -480,14 +474,12 @@ document.getElementById('btnStudentLogin').addEventListener('click', () => {
     }
 });
 
-// Forgot Password Link Trigger
 document.getElementById('linkForgotPassword').addEventListener('click', (e) => {
     e.preventDefault();
     if (!tempSelectedStudent) { alert('Please select your student name first!'); return; }
     document.getElementById('forgotPassSection').style.display = 'block';
 });
 
-// Send OTP Trigger
 document.getElementById('btnSendOtp').addEventListener('click', () => {
     if (!tempSelectedStudent) return;
     appState.generatedOtp = Math.floor(1000 + Math.random() * 9000).toString();
@@ -496,15 +488,15 @@ document.getElementById('btnSendOtp').addEventListener('click', () => {
     alert(`[SMS Gateway Demo] Verification Code sent to ${tempSelectedStudent.phone}\nCode: ${appState.generatedOtp}`);
 });
 
-// Confirm Password Reset
 document.getElementById('btnConfirmResetPass').addEventListener('click', async () => {
     const inputCode = document.getElementById('otpCodeInput').value;
     const newPass = document.getElementById('newStudentPassInput').value;
 
     if (inputCode === appState.generatedOtp && newPass) {
         tempSelectedStudent.pass = newPass;
-        await db.from('hostel_students').update({ pass: newPass }).eq('id', tempSelectedStudent.id);
-
+        if (db) {
+            await db.from('hostel_students').update({ pass: newPass }).eq('id', tempSelectedStudent.id);
+        }
         alert('Password changed successfully! You can now login with your new password.');
         document.getElementById('forgotPassSection').style.display = 'none';
         document.getElementById('otpInputGroup').style.display = 'none';
@@ -514,7 +506,6 @@ document.getElementById('btnConfirmResetPass').addEventListener('click', async (
     }
 });
 
-// Student Logout
 document.getElementById('stLogoutBtn').addEventListener('click', () => {
     appState.loggedInStudent = null;
     document.getElementById('studentDashboard').style.display = 'none';
@@ -522,7 +513,6 @@ document.getElementById('stLogoutBtn').addEventListener('click', () => {
     document.getElementById('studentPasswordInput').value = '';
 });
 
-// Load Student Dashboard Content
 function loadStudentDashboard() {
     const st = appState.loggedInStudent;
     document.getElementById('stDashFullName').innerText = st.name;
@@ -576,7 +566,6 @@ function loadStudentDashboard() {
     });
 }
 
-// Handle Profile Pic File Input
 document.getElementById('stPicFileInput').addEventListener('change', (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -588,11 +577,12 @@ document.getElementById('stPicFileInput').addEventListener('change', (e) => {
     reader.readAsDataURL(file);
 });
 
-// Update Profile Picture
 document.getElementById('btnUpdateStPic').addEventListener('click', async () => {
     if (appState.uploadedPicDataUrl && appState.loggedInStudent) {
         appState.loggedInStudent.pic = appState.uploadedPicDataUrl;
-        await db.from('hostel_students').update({ pic: appState.uploadedPicDataUrl }).eq('id', appState.loggedInStudent.id);
+        if (db) {
+            await db.from('hostel_students').update({ pic: appState.uploadedPicDataUrl }).eq('id', appState.loggedInStudent.id);
+        }
         renderRooms();
         alert('Profile picture uploaded and updated successfully!');
     } else {
@@ -600,7 +590,6 @@ document.getElementById('btnUpdateStPic').addEventListener('click', async () => 
     }
 });
 
-// Render Meals Page Data & Lists
 function renderMealsPage() {
     const activeList = document.getElementById('listActiveMeal');
     const extList = document.getElementById('listExternalMeal');
@@ -683,7 +672,6 @@ function renderMealsPage() {
     });
 }
 
-// Render Bazar Expenses Table
 function renderBazarPage() {
     const tbody = document.getElementById('bazarTableBody');
     tbody.innerHTML = '';
@@ -701,7 +689,6 @@ function renderBazarPage() {
     document.getElementById('totalBazarCostCell').innerText = `${total} BDT`;
 }
 
-// Render Meal Analytics Chart
 function renderAnalyticsChart() {
     const rangeLabel = (appState.managerStartDate && appState.managerEndDate)
         ? `${appState.managerStartDate} to ${appState.managerEndDate}`
@@ -752,7 +739,6 @@ function renderAnalyticsChart() {
     });
 }
 
-// Render Notice Board
 function renderNotices() {
     const container = document.getElementById('noticeContainer');
     container.innerHTML = '';
@@ -771,7 +757,6 @@ function renderNotices() {
     });
 }
 
-// Render Previous Month Details Table
 function renderPreviousMonthsPage() {
     const tbody = document.getElementById('prevMonthsTableBody');
     tbody.innerHTML = '';
@@ -789,7 +774,6 @@ function renderPreviousMonthsPage() {
     });
 }
 
-// Special Meal UI Initialization
 function initSpecialMealUI() {
     const toggle = document.getElementById('specialMealToggle');
     const fields = document.getElementById('specialMealFields');
@@ -803,7 +787,6 @@ function initSpecialMealUI() {
     document.getElementById('mgrPersonalEndDate').value = appState.managerEndDate || '';
 }
 
-// Save Manager Personal Start/End Dates
 document.getElementById('btnSaveMgrDates').addEventListener('click', async () => {
     const sDate = document.getElementById('mgrPersonalStartDate').value;
     const eDate = document.getElementById('mgrPersonalEndDate').value;
@@ -817,10 +800,9 @@ document.getElementById('btnSaveMgrDates').addEventListener('click', async () =>
 
     updateManagerBannerUI();
     renderAnalyticsChart();
-    alert('Your manager start and end dates have been updated in Database.');
+    alert('Your manager start and end dates have been updated.');
 });
 
-// Populate Meal Deposit Dropdown
 function populateMealMoneyStudentSelect() {
     const sel = document.getElementById('mgrMealMoneyStudentSelect');
     sel.innerHTML = '';
@@ -832,7 +814,6 @@ function populateMealMoneyStudentSelect() {
     });
 }
 
-// Manager Add Meal Deposit Action
 document.getElementById('btnUpdateMealMoney').addEventListener('click', async () => {
     const stId = document.getElementById('mgrMealMoneyStudentSelect').value;
     const amt = parseFloat(document.getElementById('mgrMealMoneyAmount').value);
@@ -845,7 +826,9 @@ document.getElementById('btnUpdateMealMoney').addEventListener('click', async ()
         st.mealPaid = (Number(st.mealPaid) || 0) + amt;
         appState.managerCash += amt;
 
-        await db.from('hostel_students').update({ meal_paid: st.mealPaid }).eq('id', st.id);
+        if (db) {
+            await db.from('hostel_students').update({ meal_paid: st.mealPaid }).eq('id', st.id);
+        }
         await updateSettingsSupabase();
 
         document.getElementById('mgrMealMoneyAmount').value = '';
@@ -857,7 +840,6 @@ document.getElementById('btnUpdateMealMoney').addEventListener('click', async ()
     }
 });
 
-// Log Shift Meal OFF Action
 document.getElementById('btnLogMealOff').addEventListener('click', async () => {
     const dateVal = document.getElementById('offMealDate').value || new Date().toISOString().split('T')[0];
     const shiftVal = document.getElementById('offMealShift').value;
@@ -879,20 +861,27 @@ document.getElementById('btnLogMealOff').addEventListener('click', async () => {
         note: reasonVal
     };
 
-    const { error } = await db.from('hostel_meal_logs').insert([newOffLog]);
-    if (error) {
-        alert('Error saving OFF meal: ' + error.message);
-        return;
+    if (db) {
+        const { error } = await db.from('hostel_meal_logs').insert([newOffLog]);
+        if (error) {
+            alert('Error saving OFF meal: ' + error.message);
+            return;
+        }
+        await loadDataFromSupabase();
+    } else {
+        appState.mealLogs.unshift({
+            ...newOffLog,
+            rawCount: newOffLog.raw_count,
+            weightedCount: newOffLog.weighted_count
+        });
     }
 
-    await loadDataFromSupabase();
     document.getElementById('offMealReason').value = '';
     renderMealsPage();
     renderAnalyticsChart();
     alert(`${dateVal} (${shiftVal}) marked as Meal OFF with reason.`);
 });
 
-// Save Special Meal Entry Action
 document.getElementById('btnSaveSpecialMeal').addEventListener('click', async () => {
     const shiftVal = document.getElementById('specialMealShift').value;
     const collectedFund = parseFloat(document.getElementById('specialCollectedAmount').value) || 0;
@@ -919,11 +908,13 @@ document.getElementById('btnSaveSpecialMeal').addEventListener('click', async ()
 
     if (totalSpecialFundAdded > 0) {
         appState.managerCash += totalSpecialFundAdded;
-        await db.from('hostel_bazar_logs').insert([{
-            timestamp: new Date().toLocaleString(),
-            items: `Special Meal (${shiftVal}) Fund Added (Rate: ${externalRate} BDT; Low-meal (<${threshold}) regular count: ${lowMealRegularStudents.length})`,
-            cost: totalSpecialFundAdded
-        }]);
+        if (db) {
+            await db.from('hostel_bazar_logs').insert([{
+                timestamp: new Date().toLocaleString(),
+                items: `Special Meal (${shiftVal}) Fund Added (Rate: ${externalRate} BDT; Low-meal (<${threshold}) regular count: ${lowMealRegularStudents.length})`,
+                cost: totalSpecialFundAdded
+            }]);
+        }
     }
 
     const extraInfo = [
@@ -933,19 +924,31 @@ document.getElementById('btnSaveSpecialMeal').addEventListener('click', async ()
         extraCount > 0 ? `Extra Meals: ${extraCount}` : ''
     ].filter(Boolean).join(' | ');
 
-    await db.from('hostel_meal_logs').insert([{
-        date: todayStr,
-        shift: shiftVal,
-        status: 'Special',
-        raw_count: activeStudents.length + extraCount,
-        weighted_count: weighted,
-        stolen: 0,
-        menu: 'Special Meal',
-        note: extraInfo
-    }]);
-
-    await updateSettingsSupabase();
-    await loadDataFromSupabase();
+    if (db) {
+        await db.from('hostel_meal_logs').insert([{
+            date: todayStr,
+            shift: shiftVal,
+            status: 'Special',
+            raw_count: activeStudents.length + extraCount,
+            weighted_count: weighted,
+            stolen: 0,
+            menu: 'Special Meal',
+            note: extraInfo
+        }]);
+        await updateSettingsSupabase();
+        await loadDataFromSupabase();
+    } else {
+        appState.mealLogs.unshift({
+            date: todayStr,
+            shift: shiftVal,
+            status: 'Special',
+            rawCount: activeStudents.length + extraCount,
+            weightedCount: weighted,
+            stolen: 0,
+            menu: 'Special Meal',
+            note: extraInfo
+        });
+    }
 
     renderMealsPage();
     renderBazarPage();
@@ -953,7 +956,6 @@ document.getElementById('btnSaveSpecialMeal').addEventListener('click', async ()
     alert(`Special meal updated! Low-meal (<${threshold}) regular students charged ${externalRate} BDT special rate.`);
 });
 
-// Manager Portal Login Action
 document.getElementById('btnManagerLogin').addEventListener('click', () => {
     const pass = document.getElementById('managerPassInput').value;
     if (pass === appState.managerPass) {
@@ -966,7 +968,6 @@ document.getElementById('btnManagerLogin').addEventListener('click', () => {
     }
 });
 
-// Update Manager Banner
 function updateManagerBannerUI() {
     const mgrText = appState.currentManagers.length ? appState.currentManagers.join(', ') : 'None';
     const freeShare = getManagerFreeSharePercent();
@@ -980,7 +981,6 @@ function updateManagerBannerUI() {
     document.getElementById('currentManagerBanner').innerText = `Appointed Managers (1–3): ${mgrText} | Free Meal Split: ${freeShare}% each`;
 }
 
-// Manager Personal Password Save Action
 document.getElementById('btnSaveMgrPersonalPass').addEventListener('click', async () => {
     const newP = document.getElementById('mgrPersonalPassInput').value;
     if (newP) {
@@ -991,7 +991,6 @@ document.getElementById('btnSaveMgrPersonalPass').addEventListener('click', asyn
     }
 });
 
-// Submit Shift Update from Manager Popup Modal
 document.getElementById('btnSubmitShiftUpdate').addEventListener('click', async () => {
     const stolen = parseInt(document.getElementById('shiftStolenCount').value) || 0;
     const overrideRaw = parseInt(document.getElementById('shiftTotalOverride').value);
@@ -1003,10 +1002,11 @@ document.getElementById('btnSubmitShiftUpdate').addEventListener('click', async 
 
     const activeStudents = appState.students.filter(s => s.mealOn);
 
-    // Increment meals_taken for each active student on Supabase
     for (const s of activeStudents) {
         s.mealsTaken = (Number(s.mealsTaken) || 0) + 1;
-        await db.from('hostel_students').update({ meals_taken: s.mealsTaken }).eq('id', s.id);
+        if (db) {
+            await db.from('hostel_students').update({ meals_taken: s.mealsTaken }).eq('id', s.id);
+        }
     }
 
     const baseWeighted = calculateWeightedMeals(activeStudents, stolen, currentShift);
@@ -1020,23 +1020,35 @@ document.getElementById('btnSubmitShiftUpdate').addEventListener('click', async 
 
     const todayStr = new Date().toISOString().split('T')[0];
 
-    const { error } = await db.from('hostel_meal_logs').insert([{
-        date: todayStr,
-        shift: currentShift,
-        status: 'Active',
-        raw_count: rawTotal,
-        weighted_count: finalWeighted,
-        stolen: stolen,
-        menu: 'Daily Standard Meal',
-        note: reason
-    }]);
-
-    if (error) {
-        alert('Error publishing shift update: ' + error.message);
-        return;
+    if (db) {
+        const { error } = await db.from('hostel_meal_logs').insert([{
+            date: todayStr,
+            shift: currentShift,
+            status: 'Active',
+            raw_count: rawTotal,
+            weighted_count: finalWeighted,
+            stolen: stolen,
+            menu: 'Daily Standard Meal',
+            note: reason
+        }]);
+        if (error) {
+            alert('Error publishing shift update: ' + error.message);
+            return;
+        }
+        await loadDataFromSupabase();
+    } else {
+        appState.mealLogs.unshift({
+            date: todayStr,
+            shift: currentShift,
+            status: 'Active',
+            rawCount: rawTotal,
+            weightedCount: finalWeighted,
+            stolen: stolen,
+            menu: 'Daily Standard Meal',
+            note: reason
+        });
     }
 
-    await loadDataFromSupabase();
     renderMealsPage();
     renderManagerToggleTable();
     renderAnalyticsChart();
@@ -1044,7 +1056,6 @@ document.getElementById('btnSubmitShiftUpdate').addEventListener('click', async 
     alert('Shift Meal details publicly updated!');
 });
 
-// Manager Add Cash
 document.getElementById('btnMgrAddCash').addEventListener('click', async () => {
     const val = parseFloat(document.getElementById('mgrCashAmount').value);
     if (val > 0) {
@@ -1055,7 +1066,6 @@ document.getElementById('btnMgrAddCash').addEventListener('click', async () => {
     }
 });
 
-// Manager Remove Cash
 document.getElementById('btnMgrRemoveCash').addEventListener('click', async () => {
     const val = parseFloat(document.getElementById('mgrCashAmount').value);
     if (val > 0 && val <= appState.managerCash) {
@@ -1066,21 +1076,24 @@ document.getElementById('btnMgrRemoveCash').addEventListener('click', async () =
     }
 });
 
-// Update Daily Bazar Entry Action
 document.getElementById('btnSubmitBazar').addEventListener('click', async () => {
     const items = document.getElementById('mgrBazarItems').value;
     const cost = parseFloat(document.getElementById('mgrBazarCost').value);
     if (items && cost > 0) {
         const now = new Date().toLocaleString();
-        const { error } = await db.from('hostel_bazar_logs').insert([{ timestamp: now, items: items, cost: cost }]);
-        if (error) {
-            alert('Database Bazar Save Error: ' + error.message);
-            return;
+        if (db) {
+            const { error } = await db.from('hostel_bazar_logs').insert([{ timestamp: now, items: items, cost: cost }]);
+            if (error) {
+                alert('Database Bazar Save Error: ' + error.message);
+                return;
+            }
+            appState.managerCash -= cost;
+            await updateSettingsSupabase();
+            await loadDataFromSupabase();
+        } else {
+            appState.bazarLogs.unshift({ timestamp: now, items: items, cost: cost });
+            appState.managerCash -= cost;
         }
-
-        appState.managerCash -= cost;
-        await updateSettingsSupabase();
-        await loadDataFromSupabase();
 
         renderBazarPage();
         renderMealsPage();
@@ -1090,7 +1103,6 @@ document.getElementById('btnSubmitBazar').addEventListener('click', async () => 
     }
 });
 
-// Add External Student Action
 document.getElementById('btnAddExternalStudent').addEventListener('click', async () => {
     const name = document.getElementById('extName').value;
     const dept = document.getElementById('extDept').value;
@@ -1117,13 +1129,24 @@ document.getElementById('btnAddExternalStudent').addEventListener('click', async
             note: 'Added by Manager'
         };
 
-        const { error } = await db.from('hostel_students').insert([newExtObj]);
-        if (error) {
-            alert('Error adding external student: ' + error.message);
-            return;
+        if (db) {
+            const { error } = await db.from('hostel_students').insert([newExtObj]);
+            if (error) {
+                alert('Error adding external student: ' + error.message);
+                return;
+            }
+            await loadDataFromSupabase();
+        } else {
+            appState.students.push({
+                ...newExtObj,
+                mealOn: newExtObj.meal_on,
+                isExternal: newExtObj.is_external,
+                mealsTaken: newExtObj.meals_taken,
+                totalPaid: newExtObj.total_paid,
+                mealPaid: newExtObj.meal_paid
+            });
         }
 
-        await loadDataFromSupabase();
         populateMealMoneyStudentSelect();
         renderMealsPage();
         renderManagerToggleTable();
@@ -1131,7 +1154,6 @@ document.getElementById('btnAddExternalStudent').addEventListener('click', async
     }
 });
 
-// Render Manager Meal Toggle Table
 function renderManagerToggleTable() {
     const tbody = document.getElementById('mgrMealToggleTable');
     tbody.innerHTML = '';
@@ -1149,18 +1171,18 @@ function renderManagerToggleTable() {
     });
 }
 
-// Toggle Student Meal ON/OFF Status
 async function toggleMeal(stId) {
     const st = appState.students.find(s => s.id === stId);
     if (st) {
         st.mealOn = !st.mealOn;
-        await db.from('hostel_students').update({ meal_on: st.mealOn }).eq('id', st.id);
+        if (db) {
+            await db.from('hostel_students').update({ meal_on: st.mealOn }).eq('id', st.id);
+        }
         renderManagerToggleTable();
         renderMealsPage();
     }
 }
 
-// Provost Login Action
 document.getElementById('btnProvostLogin').addEventListener('click', () => {
     const pass = document.getElementById('provostPassInput').value;
     if (pass === appState.provostPass) {
@@ -1172,7 +1194,6 @@ document.getElementById('btnProvostLogin').addEventListener('click', () => {
     }
 });
 
-// Provost Change Console Password
 document.getElementById('btnSaveProvostOwnPass').addEventListener('click', async () => {
     const newP = document.getElementById('provostOwnPassInput').value;
     if (newP) {
@@ -1183,7 +1204,6 @@ document.getElementById('btnSaveProvostOwnPass').addEventListener('click', async
     }
 });
 
-// Populate Provost Manager Selection Dropdown
 function populateProvostManagerSelect() {
     const select = document.getElementById('provostManagerSelect');
     select.innerHTML = '';
@@ -1195,7 +1215,6 @@ function populateProvostManagerSelect() {
     });
 }
 
-// Provost Appoint Managers Action
 document.getElementById('btnAssignManager').addEventListener('click', async () => {
     const select = document.getElementById('provostManagerSelect');
     const selectedNames = Array.from(select.selectedOptions).map(o => o.value);
@@ -1215,7 +1234,6 @@ document.getElementById('btnAssignManager').addEventListener('click', async () =
     alert(`Appointed ${selectedNames.join(', ')} as Meal Manager(s). Manager(s) can set their start/end dates in their portal.`);
 });
 
-// Provost Remove Managers Action
 document.getElementById('btnEndManagerTerm').addEventListener('click', async () => {
     appState.currentManagers = [];
     await updateSettingsSupabase();
@@ -1225,7 +1243,6 @@ document.getElementById('btnEndManagerTerm').addEventListener('click', async () 
     alert('Manager appointment removed.');
 });
 
-// Render Provost Resident Students Table
 function renderProvostStudentTable() {
     const tbody = document.getElementById('provostStudentTable');
     tbody.innerHTML = '';
@@ -1249,7 +1266,6 @@ function renderProvostStudentTable() {
     });
 }
 
-// Add Student Payment Action
 async function addStudentPayment(stId) {
     const inp = document.getElementById(`addPayInput_${stId}`);
     const addedAmt = parseFloat(inp.value);
@@ -1260,7 +1276,9 @@ async function addStudentPayment(stId) {
     const st = appState.students.find(s => s.id === stId);
     if (st) {
         st.totalPaid = (Number(st.totalPaid) || 0) + addedAmt;
-        await db.from('hostel_students').update({ total_paid: st.totalPaid }).eq('id', st.id);
+        if (db) {
+            await db.from('hostel_students').update({ total_paid: st.totalPaid }).eq('id', st.id);
+        }
 
         inp.value = '';
         renderProvostStudentTable();
@@ -1269,28 +1287,31 @@ async function addStudentPayment(stId) {
     }
 }
 
-// Local Instant Note Update
 function updateNoteLocal(stId, val) {
     const st = appState.students.find(s => s.id === stId);
     if (st) st.note = val;
 }
 
-// Save Note Instant Action
 async function saveNoteInstant(stId) {
     const inp = document.getElementById(`noteInput_${stId}`);
     const st = appState.students.find(s => s.id === stId);
     if (st && inp) {
         st.note = inp.value;
-        await db.from('hostel_students').update({ note: st.note }).eq('id', st.id);
+        if (db) {
+            await db.from('hostel_students').update({ note: st.note }).eq('id', st.id);
+        }
         alert(`Note saved for ${st.name}.`);
     }
 }
 
-// Expel / Remove Student Action
 async function removeStudent(stId) {
     if (confirm('Are you sure you want to remove/expel this student from the hostel?')) {
-        await db.from('hostel_students').delete().eq('id', stId);
-        await loadDataFromSupabase();
+        if (db) {
+            await db.from('hostel_students').delete().eq('id', stId);
+            await loadDataFromSupabase();
+        } else {
+            appState.students = appState.students.filter(s => s.id !== stId);
+        }
 
         populateMealMoneyStudentSelect();
         renderProvostStudentTable();
@@ -1299,7 +1320,6 @@ async function removeStudent(stId) {
     }
 }
 
-// Notice File Upload Handler
 function initNoticeFileUpload() {
     const fileInp = document.getElementById('noticeImgFileInput');
     fileInp.addEventListener('change', (e) => {
@@ -1316,7 +1336,6 @@ function initNoticeFileUpload() {
     });
 }
 
-// Render Provost Console Notice List
 function renderProvostNoticeList() {
     let listBox = document.getElementById('provostManageNoticesBox');
     if (!listBox) {
@@ -1339,7 +1358,6 @@ function renderProvostNoticeList() {
     listBox.innerHTML = `<h3>Published Notices (Click Edit to Update)</h3>${rowsHtml || '<p>No notices.</p>'}`;
 }
 
-// Edit Existing Notice
 function startEditNotice(id) {
     const target = appState.notices.find(n => n.id === id);
     if (!target) return;
@@ -1353,7 +1371,6 @@ function startEditNotice(id) {
     document.getElementById('btnCancelEditNotice').style.display = 'inline-block';
 }
 
-// Reset Notice Form
 function resetNoticeForm() {
     appState.editingNoticeId = null;
     appState.uploadedNoticeImgDataUrl = '';
@@ -1367,7 +1384,6 @@ function resetNoticeForm() {
 
 document.getElementById('btnCancelEditNotice').addEventListener('click', resetNoticeForm);
 
-// Publish New Notice Action
 document.getElementById('btnPublishNotice').addEventListener('click', async () => {
     const text = document.getElementById('noticeMsgInput').value.trim();
     if (!text) {
@@ -1383,20 +1399,23 @@ document.getElementById('btnPublishNotice').addEventListener('click', async () =
         updated: false
     };
 
-    const { error } = await db.from('hostel_notices').insert([newNotice]);
-    if (error) {
-        alert('Error publishing notice: ' + error.message);
-        return;
+    if (db) {
+        const { error } = await db.from('hostel_notices').insert([newNotice]);
+        if (error) {
+            alert('Error publishing notice: ' + error.message);
+            return;
+        }
+        await loadDataFromSupabase();
+    } else {
+        appState.notices.unshift(newNotice);
     }
 
-    await loadDataFromSupabase();
     resetNoticeForm();
     renderNotices();
     renderProvostNoticeList();
     alert('Notice published!');
 });
 
-// Save Updated Notice Action
 document.getElementById('btnUpdateNotice').addEventListener('click', async () => {
     const text = document.getElementById('noticeMsgInput').value.trim();
     if (!text || appState.editingNoticeId === null) return;
@@ -1411,14 +1430,18 @@ document.getElementById('btnUpdateNotice').addEventListener('click', async () =>
             updatedNoticeData.img = appState.uploadedNoticeImgDataUrl;
         }
 
-        const { error } = await db.from('hostel_notices').update(updatedNoticeData).eq('id', appState.editingNoticeId);
-        if (error) {
-            alert('Error updating notice: ' + error.message);
-            return;
+        if (db) {
+            const { error } = await db.from('hostel_notices').update(updatedNoticeData).eq('id', appState.editingNoticeId);
+            if (error) {
+                alert('Error updating notice: ' + error.message);
+                return;
+            }
+            await loadDataFromSupabase();
+        } else {
+            Object.assign(target, updatedNoticeData);
         }
     }
 
-    await loadDataFromSupabase();
     resetNoticeForm();
     renderNotices();
     renderProvostNoticeList();
