@@ -20,20 +20,17 @@
 
     <header>
         <div class="nav-left">
-            <button class="menu-btn" id="menuToggleBtn" aria-label="Open menu"><i class="fa-solid fa-bars"></i></button>
+            <button class="menu-btn" id="menuToggleBtn"><i class="fa-solid fa-bars"></i></button>
             <div class="brand-title"><i class="fa-solid fa-hotel"></i> PrSTU Boys Hostel</div>
         </div>
-        <div class="header-right">
-            <div id="currentUserDisplay">Public View</div>
-            <button class="menu-btn" id="themeToggleBtn" aria-label="Toggle dark mode"><i class="fa-solid fa-moon"></i></button>
-        </div>
+        <div id="currentUserDisplay" style="font-size: 13px; opacity: 0.9;">Public View</div>
     </header>
 
     <div class="drawer-overlay" id="drawerOverlay"></div>
     <div class="drawer" id="drawer">
         <div class="drawer-header">
             <h3>Navigation</h3>
-            <button class="drawer-close" id="drawerCloseBtn" aria-label="Close menu"><i class="fa-solid fa-xmark"></i></button>
+            <button class="drawer-close" id="drawerCloseBtn"><i class="fa-solid fa-xmark"></i></button>
         </div>
         
         <div class="nav-section-title">1. General</div>
@@ -62,11 +59,6 @@
                 <div class="stat-card"><h3>Occupied Beds</h3><div class="value" id="statOccupiedBeds" style="color: var(--primary-light);">0</div></div>
                 <div class="stat-card"><h3>Vacant Beds</h3><div class="value" id="statVacantBeds" style="color: var(--success);">0</div></div>
             </div>
-            <div class="custom-form search-box">
-                <label for="studentSearchInput"><i class="fa-solid fa-magnifying-glass"></i> Search Student</label>
-                <input type="search" id="studentSearchInput" class="form-control" placeholder="Name, ID, room, department or phone...">
-                <div id="studentSearchResults"></div>
-            </div>
             <div class="room-grid" id="roomGridContainer"></div>
         </div>
 
@@ -80,7 +72,7 @@
                     </button>
                 </div>
                 <div class="form-group">
-                    <label>Password (Default: 1234)</label>
+                    <label>Password</label>
                     <input type="password" id="studentPasswordInput" class="form-control" placeholder="Enter password">
                 </div>
                 <button class="btn" style="width: 100%;" id="btnStudentLogin">Login to Portal</button>
@@ -164,7 +156,7 @@
                 <div class="stat-card"><h3>Total Weighted Meals (Month)</h3><div class="value" id="statTotalMealsMonth">0</div></div>
                 <div class="stat-card"><h3>Stolen Meals Logged</h3><div class="value" id="statStolenMeals" style="color: var(--danger);">0</div></div>
             </div>
-            <div class="status-grid">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 15px; margin-bottom: 25px;">
                 <div class="student-status-list">
                     <div class="student-status-title"><span>Meal Active Students</span><span class="pill pill-success" id="countActiveMeal">0</span></div>
                     <ul id="listActiveMeal" style="list-style: none; font-size: 14px; max-height: 220px; overflow-y: auto;"></ul>
@@ -178,27 +170,8 @@
                     <ul id="listOffMeal" style="list-style: none; font-size: 14px; max-height: 220px; overflow-y: auto;"></ul>
                 </div>
             </div>
-            <div class="card-grid">
-                <div class="stat-card"><h3>Total Bazar</h3><div class="value" id="sumTotalBazar">0 BDT</div></div>
-                <div class="stat-card"><h3>Total Meal Deposit</h3><div class="value" id="sumTotalDeposit">0 BDT</div></div>
-                <div class="stat-card"><h3>Meal Active Students</h3><div class="value" id="sumActiveStudents">0</div></div>
-                <div class="stat-card"><h3>Meal Rate</h3><div class="value" id="sumMealRate">0 BDT</div></div>
-            </div>
-            <div class="table-responsive" style="margin-bottom: 25px;">
-                <div class="table-head">
-                    <h3>Due / Balance List</h3>
-                    <button class="btn btn-sm" onclick="exportDueCsv()"><i class="fa-solid fa-file-csv"></i> Export CSV</button>
-                </div>
-                <table>
-                    <thead><tr><th>Student</th><th>Meals</th><th>Est. Cost</th><th>Meal Paid</th><th>Balance</th><th>Status</th></tr></thead>
-                    <tbody id="dueTableBody"></tbody>
-                </table>
-            </div>
             <div class="table-responsive">
-                <div class="table-head">
-                    <h3>Meal Schedule, Off Reasons & Special Meal Log</h3>
-                    <button class="btn btn-sm" onclick="exportMealCsv()"><i class="fa-solid fa-file-csv"></i> Export CSV</button>
-                </div>
+                <h3 style="padding: 15px; color: var(--primary);">Meal Schedule, Off Reasons & Special Meal Log</h3>
                 <table>
                     <thead>
                         <tr><th>Date</th><th>Shift</th><th>Status / Type</th><th>Raw Meals</th><th>Weighted (1.2 / 0.8)</th><th>Stolen</th><th>Menu / Reason / Extra Details</th></tr>
@@ -209,7 +182,7 @@
         </div>
 
         <div id="page-bazar" class="page">
-            <div class="section-header"><h2>Bazar Expenses Log</h2><button class="btn btn-sm" onclick="exportBazarCsv()"><i class="fa-solid fa-file-csv"></i> Export CSV</button></div>
+            <div class="section-header"><h2>Bazar Expenses Log</h2></div>
             <div class="table-responsive">
                 <table>
                     <thead><tr><th>Date & Time</th><th>Bazar Items / Text Summary</th><th>Cost (BDT)</th></tr></thead>
@@ -236,7 +209,7 @@
             <div class="section-header"><h2>Meal Manager Portal</h2></div>
             <div id="managerAuthForm" class="custom-form" style="max-width: 400px; margin: 0 auto;">
                 <div class="form-group">
-                    <label>Manager Access Password (Default: 1234)</label>
+                    <label>Manager Access Password</label>
                     <input type="password" id="managerPassInput" class="form-control" placeholder="Enter Password">
                 </div>
                 <button class="btn" style="width: 100%;" id="btnManagerLogin">Access Manager Portal</button>
@@ -249,7 +222,7 @@
 
                 <div class="custom-form" style="background: #f0f9ff; border: 1px solid #bae6fd;">
                     <h3>Set Your Manager Start & End Date</h3>
-                    <div class="form-row form-row-3">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; margin-top: 10px;">
                         <input type="date" id="mgrPersonalStartDate" class="form-control">
                         <input type="date" id="mgrPersonalEndDate" class="form-control">
                         <button class="btn" id="btnSaveMgrDates">Save Dates</button>
@@ -258,7 +231,7 @@
 
                 <div class="custom-form" style="background: #ecfdf5; border: 1px solid #a7f3d0;">
                     <h3>Update Student Meal Money Deposit</h3>
-                    <div class="form-row form-row-3">
+                    <div style="display: grid; grid-template-columns: 2fr 1fr auto; gap: 10px; margin-top: 10px;">
                         <select id="mgrMealMoneyStudentSelect" class="form-control"></select>
                         <input type="number" id="mgrMealMoneyAmount" class="form-control" placeholder="Amount (BDT)">
                         <button class="btn btn-success" id="btnUpdateMealMoney">Add Meal Taka</button>
@@ -267,15 +240,15 @@
 
                 <div class="custom-form" style="background: #f0fdf4; border: 1px solid #bbf7d0;">
                     <h3>Set Personal Manager Password for Current Month</h3>
-                    <div class="form-row form-row-flex">
-                        <input type="password" id="mgrPersonalPassInput" class="form-control" placeholder="Enter New Password">
+                    <div style="display: flex; gap: 10px; margin-top: 10px;">
+                        <input type="text" id="mgrPersonalPassInput" class="form-control" placeholder="Enter New Password">
                         <button class="btn btn-success" id="btnSaveMgrPersonalPass">Save Password</button>
                     </div>
                 </div>
 
                 <div class="custom-form" style="background: #fff1f2; border: 1px solid #fecdd3;">
                     <h3>Log Off Meal with Reason (Lunch or Dinner)</h3>
-                    <div class="form-row form-row-2">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px;">
                         <input type="date" id="offMealDate" class="form-control">
                         <select id="offMealShift" class="form-control">
                             <option value="Lunch">Lunch (দুপুর)</option>
@@ -296,7 +269,7 @@
                         <label for="specialMealToggle" style="margin: 0; font-weight: bold;">Enable Special Meal for Selected Shift</label>
                     </div>
                     <div id="specialMealFields" style="display: none; margin-top: 12px;">
-                        <div class="form-row form-row-3eq">
+                        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;">
                             <div class="form-group">
                                 <label>Shift</label>
                                 <select id="specialMealShift" class="form-control">
@@ -331,7 +304,7 @@
 
                 <div class="custom-form">
                     <h3>Cash / Fund Management</h3>
-                    <div class="form-row form-row-flex">
+                    <div style="display: flex; gap: 10px; margin-top: 10px;">
                         <input type="number" id="mgrCashAmount" class="form-control" placeholder="Amount (BDT)">
                         <button class="btn btn-success" id="btnMgrAddCash">Add Cash</button>
                         <button class="btn btn-danger" id="btnMgrRemoveCash">Withdraw/Remove Cash</button>
@@ -353,7 +326,7 @@
 
                 <div class="custom-form">
                     <h3>Add External Meal Student (Non-Hostel Resident)</h3>
-                    <div class="form-row form-row-2">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
                         <input type="text" id="extName" class="form-control" placeholder="Full Name">
                         <input type="text" id="extDept" class="form-control" placeholder="Department">
                         <input type="text" id="extPhone" class="form-control" placeholder="Phone">
@@ -399,7 +372,7 @@
             <div class="section-header"><h2>Provost Admin Console</h2></div>
             <div id="provostAuthForm" class="custom-form" style="max-width: 400px; margin: 0 auto;">
                 <div class="form-group">
-                    <label>Provost Password (Default: 1234)</label>
+                    <label>Provost Password</label>
                     <input type="password" id="provostPassInput" class="form-control" placeholder="Enter Provost Admin Password">
                 </div>
                 <button class="btn" style="width: 100%;" id="btnProvostLogin">Access Admin Console</button>
@@ -408,8 +381,8 @@
             <div id="provostConsole" style="display: none;">
                 <div class="custom-form" style="background: #fefce8; border: 1px solid #fef08a;">
                     <h3>Change Provost Console Password</h3>
-                    <div class="form-row form-row-flex">
-                        <input type="password" id="provostOwnPassInput" class="form-control" placeholder="Enter New Password">
+                    <div style="display: flex; gap: 10px; margin-top: 10px;">
+                        <input type="text" id="provostOwnPassInput" class="form-control" placeholder="Enter New Password">
                         <button class="btn btn-success" id="btnSaveProvostOwnPass">Update Password</button>
                     </div>
                 </div>
@@ -498,7 +471,6 @@
         <div class="modal-content">
             <button class="modal-close" onclick="closeModal('studentSelectModal')"><i class="fa-solid fa-xmark"></i></button>
             <h3>Select Your Name</h3>
-            <input type="search" id="studentSelectSearch" class="form-control" placeholder="Search name, ID or room..." style="margin-top: 12px;">
             <div style="margin-top: 15px; max-height: 300px; overflow-y: auto;" id="studentSelectList"></div>
         </div>
     </div>

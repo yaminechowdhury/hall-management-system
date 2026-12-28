@@ -43,21 +43,6 @@ let appState = {
     editingNoticeId: null
 };
 
-
-function esc(v) {
-    return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-}
-function jsStr(v) {
-    return "'" + String(v ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/</g, '\\x3c') + "'";
-}
-function todayLocal() {
-    const d = new Date();
-    const m = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return d.getFullYear() + '-' + m + '-' + day;
-}
-function fmt(n) { return (Number(n) || 0).toLocaleString('en-IN'); }
-
 let tempSelectedStudent = null;
 let overallChartInstance = null;
 let stChartInstance = null;
@@ -74,8 +59,6 @@ function refreshAllUI() {
     updateManagerBannerUI();
     renderProvostStudentTable();
     renderManagerToggleTable();
-    renderSummaryAndDue();
-    renderStudentSearch();
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -83,6 +66,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     initSpecialMealUI();
     initNoticeFileUpload();
     initNewStudentForm();
+    seedDemoDataIfEmpty();
     refreshAllUI();
 
     if (!db) {
@@ -92,9 +76,53 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     if (db) {
         await loadDataFromSupabase();
+        seedDemoDataIfEmpty();
         refreshAllUI();
     }
 });
+
+
+// Demo sample data: shown only when the database has no students yet,
+// so visitors can see how the system looks in use. Nothing is saved.
+function seedDemoDataIfEmpty() {
+    if (appState.students.length > 0) return;
+    const names = [
+        ['Ariful Islam','CSE','101','A','Pirojpur','O+'],['Tanvir Hasan','CSE','101','B','Barishal','B+'],
+        ['Mehedi Rabbi','EEE','201','A','Khulna','A+'],['Sakib Rahman','CSE','201','B','Dhaka','O-'],
+        ['Naimul Hoque','Math','202','A','Jashore','AB+'],['Rifat Chowdhury','CSE','202','B','Chattogram','B-'],
+        ['Imran Hossain','EEE','203','A','Rajshahi','O+'],['Fahim Ahmed','CSE','203','B','Sylhet','A-'],
+        ['Shakil Khan','Physics','204','A','Cumilla','B+'],['Rakibul Islam','CSE','204','B','Rangpur','O+'],
+        ['Hasan Mahmud','Math','206','A','Mymensingh','A+'],['Arman Hossain','EEE','206','B','Narail','AB-']
+    ];
+    appState.students = names.map((n,i)=>({
+        id: 9000+i, name:n[0], dept:n[1], room:n[2], seat:n[3], district:n[4],
+        phone:'01XXXXXXXXX', blood:n[5], pass:'1234', pic:'', mealOn:true,
+        isExternal:false, mealsTaken: 38 + (i*3)%22, totalPaid: 3000,
+        mealPaid: 2500 + (i%4)*250, note:''
+    }));
+    appState.currentManagers = ['Ariful Islam'];
+    appState.managerCash = 8450;
+    const today = new Date();
+    const fmt = d => d.toISOString().slice(0,10);
+    appState.bazarLogs = [
+        {id:9101,timestamp:fmt(today),items:'Rice 25kg, Chicken 8kg, Vegetables',cost:6850},
+        {id:9102,timestamp:fmt(new Date(today-864e5)),items:'Fish 6kg, Egg 5 dozen, Oil',cost:5420},
+        {id:9103,timestamp:fmt(new Date(today-2*864e5)),items:'Beef 5kg, Potato, Onion, Spices',cost:4980}
+    ];
+    appState.mealLogs = [];
+    for (let d=0; d<14; d++) {
+        const date = fmt(new Date(today - d*864e5));
+        appState.mealLogs.push({id:9200+d*2,date,shift:'Lunch',status:'Served',rawCount:11,weightedCount:11,stolen:0,menu:'Rice, Chicken Curry, Dal',note:''});
+        appState.mealLogs.push({id:9201+d*2,date,shift:'Dinner',status:'Served',rawCount:10,weightedCount:10,stolen:0,menu:'Rice, Fish Curry, Vegetables',note:''});
+    }
+    appState.notices = [
+        {id:9301,timestamp:fmt(today),text:'Welcome to the Hall Management System demo. This is sample data to show how the system works.',img:'',updated:false},
+        {id:9302,timestamp:fmt(new Date(today-864e5)),text:'Meal money deposit for this month should be completed by the 10th.',img:'',updated:false}
+    ];
+    appState.previousMonths = [
+        {month:'November 2026',manager:'Tanvir Hasan',duration:'1 Nov - 30 Nov',totalMeals:612,totalBazar:31840,rate:52.03}
+    ];
+}
 
 async function loadDataFromSupabase() {
     if (!db) return;
@@ -103,13 +131,13 @@ async function loadDataFromSupabase() {
         if (stErr) console.error('Students fetch error:', stErr);
         appState.students = Array.isArray(stData)
             ? stData.map(s => ({
-                id: String(s.id),
-                name: s.name || '',
-                dept: s.dept || '',
-                room: String(s.room ?? ''),
-                seat: Number(s.seat) || 0,
-                district: s.district || '',
-                phone: s.phone || '',
+                id: s.id,
+                name: s.name,
+                dept: s.dept,
+                room: s.room,
+                seat: s.seat,
+                district: s.district,
+                phone: s.phone,
                 blood: s.blood || 'N/A',
                 pass: s.pass || '1234',
                 pic: s.pic || '',
@@ -141,9 +169,9 @@ async function loadDataFromSupabase() {
         appState.bazarLogs = Array.isArray(bData)
             ? bData.map(b => ({
                 id: b.id,
-                timestamp: b.timestamp || '',
-                items: b.items || '',
-                cost: Number(b.cost) || 0
+                timestamp: b.timestamp,
+                items: b.items,
+                cost: Number(b.cost)
             }))
             : [];
 
@@ -194,7 +222,7 @@ async function loadDataFromSupabase() {
 
 async function updateSettingsSupabase() {
     if (!db) return;
-    const { error } = await db.from('hostel_settings').upsert({
+    await db.from('hostel_settings').upsert({
         id: 1,
         manager_pass: appState.managerPass,
         provost_pass: appState.provostPass,
@@ -205,7 +233,6 @@ async function updateSettingsSupabase() {
         special_meal_threshold: appState.specialMealThreshold,
         special_meal_rate: appState.specialMealRate
     });
-    if (error) console.error('Settings save error:', error);
 }
 
 function initNavigation() {
@@ -417,7 +444,7 @@ function renderRooms() {
             const student = appState.students.find(s => !s.isExternal && s.room === conf.room && s.seat === b);
             if (student) {
                 occupiedBedsCount++;
-                bedsHtml += `<div class="bed-badge occupied" role="button" tabindex="0" title="${esc(student.name)}" onclick="showStudentModal(${jsStr(student.id)})"><i class="fa-solid fa-user"></i> Seat ${b}<span class="bed-name">${esc(student.name)}</span></div>`;
+                bedsHtml += `<div class="bed-badge occupied" onclick="showStudentModal('${student.id}')"><i class="fa-solid fa-user"></i> Seat ${b}</div>`;
             } else {
                 bedsHtml += `<div class="bed-badge vacant"><i class="fa-solid fa-bed"></i> Seat ${b}</div>`;
             }
@@ -451,18 +478,15 @@ function showStudentModal(stId) {
     document.getElementById('studentDetailModal').classList.add('active');
 }
 
-function renderStudentSelectList(filter) {
+document.getElementById('btnOpenStudentSelect').addEventListener('click', () => {
     const listContainer = document.getElementById('studentSelectList');
     listContainer.innerHTML = '';
-    const q = (filter || '').trim().toLowerCase();
-    const list = appState.students.filter(st => !q || st.name.toLowerCase().includes(q) || String(st.id).toLowerCase().includes(q) || String(st.room).includes(q));
-    if (!list.length) listContainer.innerHTML = '<div class="empty-state">No student found.</div>';
-    list.forEach(st => {
+    appState.students.forEach(st => {
         const item = document.createElement('div');
         item.style.padding = '10px';
         item.style.borderBottom = '1px solid #e2e8f0';
         item.style.cursor = 'pointer';
-        item.innerHTML = `<strong>${esc(st.name)}</strong> <span style="font-size:12px; color:gray;">(${st.isExternal ? 'External' : 'Room ' + esc(st.room)})</span>`;
+        item.innerHTML = `<strong>${st.name}</strong> <span style="font-size:12px; color:gray;">(${st.isExternal ? 'External' : 'Room ' + st.room})</span>`;
         item.onclick = () => {
             tempSelectedStudent = st;
             document.getElementById('selectedStudentLabel').innerText = st.name;
@@ -470,9 +494,6 @@ function renderStudentSelectList(filter) {
         };
         listContainer.appendChild(item);
     });
-}
-document.getElementById('btnOpenStudentSelect').addEventListener('click', () => {
-    renderStudentSelectList(document.getElementById('studentSelectSearch').value);
     document.getElementById('studentSelectModal').classList.add('active');
 });
 
@@ -487,7 +508,7 @@ document.getElementById('btnStudentLogin').addEventListener('click', () => {
         document.getElementById('studentDashboard').style.display = 'block';
         loadStudentDashboard();
     } else {
-        alert('Incorrect Password! (Default is 1234)');
+        alert('Incorrect Password!');
     }
 });
 
@@ -528,14 +549,10 @@ document.getElementById('stLogoutBtn').addEventListener('click', () => {
     document.getElementById('studentDashboard').style.display = 'none';
     document.getElementById('studentAuthContainer').style.display = 'block';
     document.getElementById('studentPasswordInput').value = '';
-    document.getElementById('currentUserDisplay').innerText = 'Public View';
 });
 
 function loadStudentDashboard() {
     const st = appState.loggedInStudent;
-    if (!st) return;
-    document.getElementById('stDashName').innerText = st.name + ' - Dashboard';
-    document.getElementById('currentUserDisplay').innerText = st.name;
     document.getElementById('stDashFullName').innerText = st.name;
     document.getElementById('stDashDept').innerText = st.dept;
     document.getElementById('stDashID').innerText = st.id;
@@ -559,7 +576,7 @@ function loadStudentDashboard() {
 
         const tr = document.createElement('tr');
         tr.innerHTML = `
-            <td>${esc(log.date)}</td>
+            <td>${log.date}</td>
             <td>${lunchVal}</td>
             <td>${dinnerVal}</td>
             <td>${totalRowVal}</td>
@@ -569,7 +586,6 @@ function loadStudentDashboard() {
 
     const ctx = document.getElementById('studentMealChart').getContext('2d');
     if (stChartInstance) stChartInstance.destroy();
-    if (typeof Chart === 'undefined') return;
     stChartInstance = new Chart(ctx, {
         type: 'bar',
         data: {
@@ -628,7 +644,7 @@ function renderMealsPage() {
         const mgrBadge = isMgr ? ` <span class="pill pill-warning">Manager (${freeShare}% Free)</span>` : '';
         const li = document.createElement('li');
         li.style.padding = '5px 0';
-        li.innerHTML = `<i class="fa-solid fa-user-circle"></i> ${esc(st.name)}${mgrBadge} ${st.isExternal ? '' : '(Room ' + esc(st.room) + ')'} - Meals: <strong>${st.mealsTaken}</strong> | Meal Paid: <strong>${fmt(st.mealPaid)} BDT</strong>`;
+        li.innerHTML = `<i class="fa-solid fa-user-circle"></i> ${st.name}${mgrBadge} ${st.isExternal ? '' : '(Room ' + st.room + ')'} - Meals: <strong>${st.mealsTaken}</strong> | Meal Paid: <strong>${st.mealPaid} BDT</strong>`;
 
         if (st.mealOn && !st.isExternal) {
             activeList.appendChild(li);
@@ -677,13 +693,13 @@ function renderMealsPage() {
             : (log.status === 'Special' ? `<span class="pill pill-warning">Special Meal</span>` : `<span class="pill pill-success">Active</span>`);
 
         const detailsText = isOff
-            ? `<strong>Reason:</strong> ${esc(log.note || 'Not specified')}`
-            : `${esc(log.menu || 'Standard Meal')}${log.note ? ' | <em>' + esc(log.note) + '</em>' : ''}`;
+            ? `<strong>Reason:</strong> ${log.note || 'Not specified'}`
+            : `${log.menu || 'Standard Meal'}${log.note ? ' | <em>' + log.note + '</em>' : ''}`;
 
         const tr = document.createElement('tr');
         tr.innerHTML = `
-            <td>${esc(log.date)}</td>
-            <td><strong>${esc(log.shift)}</strong></td>
+            <td>${log.date}</td>
+            <td><strong>${log.shift}</strong></td>
             <td>${statusPill}</td>
             <td>${isOff ? 0 : (log.rawCount ?? 0)}</td>
             <td><strong>${isOff ? '0.00' : (log.weightedCount ?? 0)}</strong></td>
@@ -696,19 +712,19 @@ function renderMealsPage() {
 
 function renderBazarPage() {
     const tbody = document.getElementById('bazarTableBody');
-    tbody.innerHTML = appState.bazarLogs.length ? '' : '<tr><td colspan="3" class="empty-state">No bazar entries yet.</td></tr>';
+    tbody.innerHTML = '';
     let total = 0;
     appState.bazarLogs.forEach(item => {
         total += Number(item.cost);
         const tr = document.createElement('tr');
         tr.innerHTML = `
-            <td>${esc(item.timestamp)}</td>
-            <td>${esc(item.items)}</td>
-            <td>${fmt(item.cost)} BDT</td>
+            <td>${item.timestamp}</td>
+            <td>${item.items}</td>
+            <td>${item.cost} BDT</td>
         `;
         tbody.appendChild(tr);
     });
-    document.getElementById('totalBazarCostCell').innerText = `${fmt(total)} BDT`;
+    document.getElementById('totalBazarCostCell').innerText = `${total} BDT`;
 }
 
 function renderAnalyticsChart() {
@@ -720,7 +736,6 @@ function renderAnalyticsChart() {
 
     const ctx = document.getElementById('overallMealAnalyticsChart').getContext('2d');
     if (overallChartInstance) overallChartInstance.destroy();
-    if (typeof Chart === 'undefined') return;
 
     const dateMap = {};
     appState.mealLogs.forEach(l => {
@@ -764,17 +779,17 @@ function renderAnalyticsChart() {
 
 function renderNotices() {
     const container = document.getElementById('noticeContainer');
-    container.innerHTML = appState.notices.length ? '' : '<div class="custom-form empty-state">No notices yet.</div>';
+    container.innerHTML = '';
     appState.notices.forEach(n => {
         const card = document.createElement('div');
         card.className = 'notice-card';
         card.innerHTML = `
             <div class="notice-header">
                 <span><i class="fa-solid fa-user-shield"></i> Provost Office${n.updated ? ' <em>(Updated)</em>' : ''}</span>
-                <span>${esc(n.timestamp)}</span>
+                <span>${n.timestamp}</span>
             </div>
-            <div class="notice-body">${esc(n.text)}</div>
-            ${n.img ? `<img src="${esc(n.img)}" class="notice-img" alt="Notice Attachment" loading="lazy">` : ''}
+            <div class="notice-body">${n.text}</div>
+            ${n.img ? `<img src="${n.img}" class="notice-img" alt="Notice Attachment">` : ''}
         `;
         container.appendChild(card);
     });
@@ -782,16 +797,16 @@ function renderNotices() {
 
 function renderPreviousMonthsPage() {
     const tbody = document.getElementById('prevMonthsTableBody');
-    tbody.innerHTML = appState.previousMonths.length ? '' : '<tr><td colspan="6" class="empty-state">No previous month records yet.</td></tr>';
+    tbody.innerHTML = '';
     appState.previousMonths.forEach(m => {
         const tr = document.createElement('tr');
         tr.innerHTML = `
-            <td><strong>${esc(m.month)}</strong></td>
-            <td>${esc(m.manager)}</td>
-            <td>${esc(m.duration)}</td>
+            <td><strong>${m.month}</strong></td>
+            <td>${m.manager}</td>
+            <td>${m.duration}</td>
             <td>${m.totalMeals}</td>
-            <td>${fmt(m.totalBazar)} BDT</td>
-            <td><strong style="color: var(--primary-light);">${(Number(m.rate) || 0).toFixed(2)} BDT</strong></td>
+            <td>${m.totalBazar} BDT</td>
+            <td><strong style="color: var(--primary-light);">${m.rate.toFixed(2)} BDT</strong></td>
         `;
         tbody.appendChild(tr);
     });
@@ -804,7 +819,7 @@ function initSpecialMealUI() {
         fields.style.display = toggle.checked ? 'block' : 'none';
     });
 
-    document.getElementById('offMealDate').value = todayLocal();
+    document.getElementById('offMealDate').value = new Date().toISOString().split('T')[0];
     document.getElementById('specialMealThresholdInput').value = appState.specialMealThreshold;
     document.getElementById('mgrPersonalStartDate').value = appState.managerStartDate || '';
     document.getElementById('mgrPersonalEndDate').value = appState.managerEndDate || '';
@@ -828,7 +843,6 @@ document.getElementById('btnSaveMgrDates').addEventListener('click', async () =>
 
 function populateMealMoneyStudentSelect() {
     const sel = document.getElementById('mgrMealMoneyStudentSelect');
-    const prev = sel.value;
     sel.innerHTML = '';
     appState.students.forEach(st => {
         const opt = document.createElement('option');
@@ -836,7 +850,6 @@ function populateMealMoneyStudentSelect() {
         opt.innerText = `${st.name} (Current Meal Paid: ${st.mealPaid} BDT)`;
         sel.appendChild(opt);
     });
-    if (prev) sel.value = prev;
 }
 
 document.getElementById('btnUpdateMealMoney').addEventListener('click', async () => {
@@ -866,7 +879,7 @@ document.getElementById('btnUpdateMealMoney').addEventListener('click', async ()
 });
 
 document.getElementById('btnLogMealOff').addEventListener('click', async () => {
-    const dateVal = document.getElementById('offMealDate').value || todayLocal();
+    const dateVal = document.getElementById('offMealDate').value || new Date().toISOString().split('T')[0];
     const shiftVal = document.getElementById('offMealShift').value;
     const reasonVal = document.getElementById('offMealReason').value.trim();
 
@@ -918,7 +931,7 @@ document.getElementById('btnSaveSpecialMeal').addEventListener('click', async ()
     appState.specialMealThreshold = threshold;
     appState.specialMealRate = externalRate;
 
-    const todayStr = todayLocal();
+    const todayStr = new Date().toISOString().split('T')[0];
     const activeStudents = appState.students.filter(s => s.mealOn);
 
     const lowMealRegularStudents = appState.students.filter(
@@ -989,7 +1002,7 @@ document.getElementById('btnManagerLogin').addEventListener('click', () => {
         updateManagerBannerUI();
         document.getElementById('mgrShiftPopupModal').classList.add('active');
     } else {
-        alert('Invalid Manager Password! (Default is 1234)');
+        alert('Invalid Manager Password!');
     }
 });
 
@@ -1004,12 +1017,6 @@ function updateManagerBannerUI() {
     document.getElementById('mgrFreeShareBadge').innerText = `Free Share (${appState.currentManagers.length || 0} mgr): ${freeShare}% each`;
     document.getElementById('mgrPeriodDisplay').innerText = periodText;
     document.getElementById('currentManagerBanner').innerText = `Appointed Managers (1–3): ${mgrText} | Free Meal Split: ${freeShare}% each`;
-    const sd = document.getElementById('mgrPersonalStartDate');
-    const ed = document.getElementById('mgrPersonalEndDate');
-    if (document.activeElement !== sd) sd.value = appState.managerStartDate || '';
-    if (document.activeElement !== ed) ed.value = appState.managerEndDate || '';
-    const th = document.getElementById('specialMealThresholdInput');
-    if (document.activeElement !== th) th.value = appState.specialMealThreshold;
 }
 
 document.getElementById('btnSaveMgrPersonalPass').addEventListener('click', async () => {
@@ -1049,9 +1056,7 @@ document.getElementById('btnSubmitShiftUpdate').addEventListener('click', async 
         ? overrideRaw
         : activeStudents.length + stolen;
 
-    const todayStr = todayLocal();
-    const already = appState.mealLogs.some(l => l.date === todayStr && l.shift === currentShift && l.status !== 'OFF');
-    if (already && !confirm(todayStr + ' ' + currentShift + ' meal is already logged. Add again? Meals taken will increase again.')) return;
+    const todayStr = new Date().toISOString().split('T')[0];
 
     if (db) {
         const { error } = await db.from('hostel_meal_logs').insert([{
@@ -1091,7 +1096,6 @@ document.getElementById('btnSubmitShiftUpdate').addEventListener('click', async 
 
 document.getElementById('btnMgrAddCash').addEventListener('click', async () => {
     const val = parseFloat(document.getElementById('mgrCashAmount').value);
-    if (!(val > 0)) { alert('Enter a valid amount.'); return; }
     if (val > 0) {
         appState.managerCash += val;
         await updateSettingsSupabase();
@@ -1102,8 +1106,6 @@ document.getElementById('btnMgrAddCash').addEventListener('click', async () => {
 
 document.getElementById('btnMgrRemoveCash').addEventListener('click', async () => {
     const val = parseFloat(document.getElementById('mgrCashAmount').value);
-    if (!(val > 0)) { alert('Enter a valid amount.'); return; }
-    if (val > appState.managerCash) { alert('Not enough cash in hand.'); return; }
     if (val > 0 && val <= appState.managerCash) {
         appState.managerCash -= val;
         await updateSettingsSupabase();
@@ -1113,9 +1115,8 @@ document.getElementById('btnMgrRemoveCash').addEventListener('click', async () =
 });
 
 document.getElementById('btnSubmitBazar').addEventListener('click', async () => {
-    const items = document.getElementById('mgrBazarItems').value.trim();
+    const items = document.getElementById('mgrBazarItems').value;
     const cost = parseFloat(document.getElementById('mgrBazarCost').value);
-    if (!items || !(cost > 0)) { alert('Enter bazar items and a valid cost.'); return; }
     if (items && cost > 0) {
         const now = new Date().toLocaleString();
         if (db) {
@@ -1141,9 +1142,9 @@ document.getElementById('btnSubmitBazar').addEventListener('click', async () => 
 });
 
 document.getElementById('btnAddExternalStudent').addEventListener('click', async () => {
-    const name = document.getElementById('extName').value.trim();
-    const dept = document.getElementById('extDept').value.trim();
-    const phone = document.getElementById('extPhone').value.trim();
+    const name = document.getElementById('extName').value;
+    const dept = document.getElementById('extDept').value;
+    const phone = document.getElementById('extPhone').value;
     const deposit = parseFloat(document.getElementById('extDeposit').value) || 0;
 
     if (name) {
@@ -1187,13 +1188,7 @@ document.getElementById('btnAddExternalStudent').addEventListener('click', async
         populateMealMoneyStudentSelect();
         renderMealsPage();
         renderManagerToggleTable();
-        document.getElementById('extName').value = '';
-        document.getElementById('extDept').value = '';
-        document.getElementById('extPhone').value = '';
-        document.getElementById('extDeposit').value = '';
         alert('External Student Added!');
-    } else {
-        alert('Enter the external student name.');
     }
 });
 
@@ -1203,12 +1198,12 @@ function renderManagerToggleTable() {
     appState.students.forEach(st => {
         const tr = document.createElement('tr');
         tr.innerHTML = `
-            <td>${esc(st.name)}</td>
+            <td>${st.name}</td>
             <td>${st.isExternal ? 'External' : 'Resident'}</td>
             <td><strong>${st.mealsTaken}</strong></td>
             <td><strong>${st.mealPaid} BDT</strong></td>
             <td><span class="pill ${st.mealOn ? 'pill-success' : 'pill-danger'}">${st.mealOn ? 'ON' : 'OFF'}</span></td>
-            <td><button class="btn btn-sm ${st.mealOn ? 'btn-danger' : 'btn-success'}" onclick="toggleMeal(${jsStr(st.id)})">${st.mealOn ? 'Turn OFF' : 'Turn ON'}</button></td>
+            <td><button class="btn ${st.mealOn ? 'btn-danger' : 'btn-success'}" onclick="toggleMeal('${st.id}')">${st.mealOn ? 'Turn OFF' : 'Turn ON'}</button></td>
         `;
         tbody.appendChild(tr);
     });
@@ -1234,7 +1229,7 @@ document.getElementById('btnProvostLogin').addEventListener('click', () => {
         renderProvostStudentTable();
         renderProvostNoticeList();
     } else {
-        alert('Invalid Provost Admin Password! (Default is 1234)');
+        alert('Invalid Provost Admin Password!');
     }
 });
 
@@ -1250,13 +1245,11 @@ document.getElementById('btnSaveProvostOwnPass').addEventListener('click', async
 
 function populateProvostManagerSelect() {
     const select = document.getElementById('provostManagerSelect');
-    const prev = Array.from(select.selectedOptions).map(o => o.value);
     select.innerHTML = '';
     appState.students.filter(s => !s.isExternal).forEach(s => {
         const opt = document.createElement('option');
         opt.value = s.name;
         opt.innerText = s.name;
-        opt.selected = prev.includes(s.name);
         select.appendChild(opt);
     });
 }
@@ -1302,18 +1295,18 @@ function renderProvostStudentTable() {
     residents.forEach(st => {
         const tr = document.createElement('tr');
         tr.innerHTML = `
-            <td><strong>${esc(st.name)}</strong><br><small>${esc(st.id)}</small></td>
-            <td>${esc(st.room)}-${st.seat}</td>
+            <td><strong>${st.name}</strong><br><small>${st.id}</small></td>
+            <td>${st.room}-${st.seat}</td>
             <td><strong style="color: var(--success);">${st.totalPaid} BDT</strong></td>
             <td style="display:flex; gap:6px; align-items:center;">
                 <input type="number" id="addPayInput_${st.id}" class="form-control" style="width: 90px;" placeholder="+ Taka">
-                <button class="btn btn-success btn-sm" onclick="addStudentPayment(${jsStr(st.id)})">Update</button>
+                <button class="btn btn-success btn-sm" onclick="addStudentPayment('${st.id}')">Update</button>
             </td>
             <td style="display:flex; gap:6px; align-items:center;">
-                <input type="text" id="noteInput_${esc(st.id)}" value="${esc(st.note)}" class="form-control" placeholder="Side note..." oninput="updateNoteLocal(${jsStr(st.id)}, this.value)">
-                <button class="btn btn-sm" onclick="saveNoteInstant(${jsStr(st.id)})">Save</button>
+                <input type="text" id="noteInput_${st.id}" value="${st.note}" class="form-control" placeholder="Side note..." oninput="updateNoteLocal('${st.id}', this.value)">
+                <button class="btn btn-sm" onclick="saveNoteInstant('${st.id}')">Save</button>
             </td>
-            <td><button type="button" class="btn btn-danger btn-sm" onclick="removeStudent(${jsStr(st.id)})">Expel / Remove</button></td>
+            <td><button type="button" class="btn btn-danger btn-sm" onclick="removeStudent('${st.id}')">Expel / Remove</button></td>
         `;
         tbody.appendChild(tr);
     });
@@ -1414,10 +1407,10 @@ function renderProvostNoticeList() {
     let rowsHtml = appState.notices.map(n => `
         <div style="border-bottom:1px solid #e2e8f0; padding:10px 0; display:flex; justify-content:space-between; align-items:center; gap:10px;">
             <div>
-                <small style="color:var(--text-muted);">${esc(n.timestamp)}</small>
-                <div style="font-size:14px;">${esc(n.text)}</div>
+                <small style="color:var(--text-muted);">${n.timestamp}</small>
+                <div style="font-size:14px;">${n.text}</div>
             </div>
-            <button class="btn btn-sm" onclick="startEditNotice(${jsStr(n.id)})">Edit Notice</button>
+            <button class="btn btn-sm" onclick="startEditNotice(${n.id})">Edit Notice</button>
         </div>
     `).join('');
 
@@ -1425,7 +1418,7 @@ function renderProvostNoticeList() {
 }
 
 function startEditNotice(id) {
-    const target = appState.notices.find(n => String(n.id) === String(id));
+    const target = appState.notices.find(n => n.id === id);
     if (!target) return;
     appState.editingNoticeId = id;
     appState.uploadedNoticeImgDataUrl = target.img || '';
@@ -1512,125 +1505,4 @@ document.getElementById('btnUpdateNotice').addEventListener('click', async () =>
     renderNotices();
     renderProvostNoticeList();
     alert('Notice updated and reflected for students!');
-});
-function mealRateValue() {
-    const totalBazar = appState.bazarLogs.reduce((a, c) => a + (Number(c.cost) || 0), 0);
-    const totalWeighted = appState.mealLogs.reduce((a, c) => a + (c.status === 'OFF' ? 0 : (Number(c.weightedCount) || 0)), 0);
-    return totalWeighted > 0 ? totalBazar / totalWeighted : 0;
-}
-
-function studentBalance(st) {
-    const rate = mealRateValue();
-    const isMgr = appState.currentManagers.includes(st.name);
-    const unit = isMgr ? getManagerChargedFactor() : 1;
-    const cost = (Number(st.mealsTaken) || 0) * unit * rate;
-    return { cost: cost, balance: (Number(st.mealPaid) || 0) - cost };
-}
-
-function renderSummaryAndDue() {
-    const totalBazar = appState.bazarLogs.reduce((a, c) => a + (Number(c.cost) || 0), 0);
-    const totalDeposit = appState.students.reduce((a, s) => a + (Number(s.mealPaid) || 0), 0);
-    const active = appState.students.filter(s => s.mealOn).length;
-    const set = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
-    set('sumTotalBazar', fmt(totalBazar) + ' BDT');
-    set('sumTotalDeposit', fmt(totalDeposit) + ' BDT');
-    set('sumActiveStudents', active);
-    set('sumMealRate', mealRateValue().toFixed(2) + ' BDT');
-
-    const tbody = document.getElementById('dueTableBody');
-    if (!tbody) return;
-    const rows = appState.students.map(st => ({ st: st, b: studentBalance(st) }))
-        .sort((x, y) => x.b.balance - y.b.balance);
-    if (!rows.length) {
-        tbody.innerHTML = '<tr><td colspan="6" class="empty-state">No students yet.</td></tr>';
-        return;
-    }
-    tbody.innerHTML = rows.map(r => {
-        const due = r.b.balance < -0.5;
-        return '<tr class="' + (due ? 'row-due' : '') + '"><td><strong>' + esc(r.st.name) + '</strong>' +
-            (r.st.isExternal ? ' <span class="pill pill-warning">External</span>' : ' <small>Room ' + esc(r.st.room) + '</small>') + '</td>' +
-            '<td>' + (Number(r.st.mealsTaken) || 0) + '</td>' +
-            '<td>' + fmt(Math.round(r.b.cost)) + ' BDT</td>' +
-            '<td>' + fmt(r.st.mealPaid) + ' BDT</td>' +
-            '<td><strong class="' + (due ? 'text-danger' : 'text-success') + '">' + fmt(Math.round(r.b.balance)) + ' BDT</strong></td>' +
-            '<td>' + (due ? '<span class="pill pill-danger">Due</span>' : '<span class="pill pill-success">Clear</span>') + '</td></tr>';
-    }).join('');
-}
-
-function downloadCsv(name, rows) {
-    const csv = rows.map(r => r.map(v => '"' + String(v ?? '').replace(/"/g, '""') + '"').join(',')).join('\n');
-    const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = name;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-}
-
-function exportBazarCsv() {
-    const rows = [['Date & Time', 'Items', 'Cost (BDT)']];
-    appState.bazarLogs.forEach(b => rows.push([b.timestamp, b.items, b.cost]));
-    downloadCsv('bazar-report.csv', rows);
-}
-
-function exportMealCsv() {
-    const rows = [['Date', 'Shift', 'Status', 'Raw Meals', 'Weighted Meals', 'Stolen', 'Menu / Note']];
-    appState.mealLogs.forEach(l => rows.push([l.date, l.shift, l.status, l.rawCount, l.weightedCount, l.stolen, (l.menu || '') + (l.note ? ' | ' + l.note : '')]));
-    downloadCsv('meal-report.csv', rows);
-}
-
-function exportDueCsv() {
-    const rows = [['Name', 'Room', 'Meals Taken', 'Estimated Cost (BDT)', 'Meal Paid (BDT)', 'Balance (BDT)']];
-    appState.students.forEach(st => {
-        const b = studentBalance(st);
-        rows.push([st.name, st.isExternal ? 'External' : st.room, st.mealsTaken, Math.round(b.cost), st.mealPaid, Math.round(b.balance)]);
-    });
-    downloadCsv('due-balance-report.csv', rows);
-}
-
-function renderStudentSearch() {
-    const box = document.getElementById('studentSearchResults');
-    const input = document.getElementById('studentSearchInput');
-    if (!box || !input) return;
-    const q = input.value.trim().toLowerCase();
-    if (!q) { box.innerHTML = ''; return; }
-    const list = appState.students.filter(st =>
-        st.name.toLowerCase().includes(q) || String(st.id).toLowerCase().includes(q) ||
-        String(st.room).includes(q) || (st.dept || '').toLowerCase().includes(q) ||
-        (st.phone || '').includes(q));
-    box.innerHTML = list.length ? list.map(st =>
-        '<div class="search-item" role="button" tabindex="0" onclick="showStudentModal(' + jsStr(st.id) + ')">' +
-        '<strong>' + esc(st.name) + '</strong> <small>' + esc(st.id) + ' | ' +
-        (st.isExternal ? 'External' : 'Room ' + esc(st.room) + ' Seat ' + st.seat) + ' | ' + esc(st.dept) + '</small></div>'
-    ).join('') : '<div class="empty-state">No student found.</div>';
-}
-
-function applyTheme(theme) {
-    document.documentElement.setAttribute('data-theme', theme);
-    try { localStorage.setItem('hallTheme', theme); } catch (e) {}
-    const btn = document.getElementById('themeToggleBtn');
-    if (btn) btn.innerHTML = theme === 'dark' ? '<i class="fa-solid fa-sun"></i>' : '<i class="fa-solid fa-moon"></i>';
-}
-
-document.addEventListener('DOMContentLoaded', () => {
-    let saved = 'light';
-    try { saved = localStorage.getItem('hallTheme') || 'light'; } catch (e) {}
-    applyTheme(saved);
-    const t = document.getElementById('themeToggleBtn');
-    if (t) t.addEventListener('click', () => {
-        applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
-    });
-    const s = document.getElementById('studentSearchInput');
-    if (s) s.addEventListener('input', renderStudentSearch);
-    const ss = document.getElementById('studentSelectSearch');
-    if (ss) ss.addEventListener('input', () => renderStudentSelectList(ss.value));
-    document.querySelectorAll('.modal').forEach(m => {
-        m.addEventListener('click', e => { if (e.target === m) m.classList.remove('active'); });
-    });
-    document.addEventListener('keydown', e => {
-        if (e.key === 'Escape') {
-            document.querySelectorAll('.modal.active').forEach(m => m.classList.remove('active'));
-            closeDrawer();
-        }
-    });
 });
