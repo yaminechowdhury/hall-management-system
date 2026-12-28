@@ -87,12 +87,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 function seedDemoDataIfEmpty() {
     if (appState.students.length > 0) return;
     const names = [
-        ['Ariful Islam','CSE','101','A','Pirojpur','O+'],['Tanvir Hasan','CSE','101','B','Barishal','B+'],
-        ['Mehedi Rabbi','EEE','201','A','Khulna','A+'],['Sakib Rahman','CSE','201','B','Dhaka','O-'],
-        ['Naimul Hoque','Math','202','A','Jashore','AB+'],['Rifat Chowdhury','CSE','202','B','Chattogram','B-'],
-        ['Imran Hossain','EEE','203','A','Rajshahi','O+'],['Fahim Ahmed','CSE','203','B','Sylhet','A-'],
-        ['Shakil Khan','Physics','204','A','Cumilla','B+'],['Rakibul Islam','CSE','204','B','Rangpur','O+'],
-        ['Hasan Mahmud','Math','206','A','Mymensingh','A+'],['Arman Hossain','EEE','206','B','Narail','AB-']
+        ['Ariful Islam','CSE','101',1,'Pirojpur','O+'],['Tanvir Hasan','CSE','101',2,'Barishal','B+'],
+        ['Mehedi Rabbi','EEE','201',1,'Khulna','A+'],['Sakib Rahman','CSE','201',2,'Dhaka','O-'],
+        ['Naimul Hoque','Math','202',1,'Jashore','AB+'],['Rifat Chowdhury','CSE','202',2,'Chattogram','B-'],
+        ['Imran Hossain','EEE','203',1,'Rajshahi','O+'],['Fahim Ahmed','CSE','203',2,'Sylhet','A-'],
+        ['Shakil Khan','Physics','204',1,'Cumilla','B+'],['Rakibul Islam','CSE','204',2,'Rangpur','O+'],
+        ['Hasan Mahmud','Math','206',1,'Mymensingh','A+'],['Arman Hossain','EEE','206',2,'Narail','AB-']
     ];
     appState.students = names.map((n,i)=>({
         id: 9000+i, name:n[0], dept:n[1], room:n[2], seat:n[3], district:n[4],
