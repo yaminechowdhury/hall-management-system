@@ -66,7 +66,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     initSpecialMealUI();
     initNoticeFileUpload();
     initNewStudentForm();
-    seedDemoDataIfEmpty();
     refreshAllUI();
 
     if (!db) {
@@ -76,53 +75,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     if (db) {
         await loadDataFromSupabase();
-        seedDemoDataIfEmpty();
-        refreshAllUI();
+            refreshAllUI();
     }
 });
 
-
-// Demo sample data: shown only when the database has no students yet,
-// so visitors can see how the system looks in use. Nothing is saved.
-function seedDemoDataIfEmpty() {
-    if (appState.students.length > 0) return;
-    const names = [
-        ['Ariful Islam','CSE','101',1,'Pirojpur','O+'],['Tanvir Hasan','CSE','101',2,'Barishal','B+'],
-        ['Mehedi Rabbi','EEE','201',1,'Khulna','A+'],['Sakib Rahman','CSE','201',2,'Dhaka','O-'],
-        ['Naimul Hoque','Math','202',1,'Jashore','AB+'],['Rifat Chowdhury','CSE','202',2,'Chattogram','B-'],
-        ['Imran Hossain','EEE','203',1,'Rajshahi','O+'],['Fahim Ahmed','CSE','203',2,'Sylhet','A-'],
-        ['Shakil Khan','Physics','204',1,'Cumilla','B+'],['Rakibul Islam','CSE','204',2,'Rangpur','O+'],
-        ['Hasan Mahmud','Math','206',1,'Mymensingh','A+'],['Arman Hossain','EEE','206',2,'Narail','AB-']
-    ];
-    appState.students = names.map((n,i)=>({
-        id: 9000+i, name:n[0], dept:n[1], room:n[2], seat:n[3], district:n[4],
-        phone:'01XXXXXXXXX', blood:n[5], pass:'1234', pic:'', mealOn:true,
-        isExternal:false, mealsTaken: 38 + (i*3)%22, totalPaid: 3000,
-        mealPaid: 2500 + (i%4)*250, note:''
-    }));
-    appState.currentManagers = ['Ariful Islam'];
-    appState.managerCash = 8450;
-    const today = new Date();
-    const fmt = d => d.toISOString().slice(0,10);
-    appState.bazarLogs = [
-        {id:9101,timestamp:fmt(today),items:'Rice 25kg, Chicken 8kg, Vegetables',cost:6850},
-        {id:9102,timestamp:fmt(new Date(today-864e5)),items:'Fish 6kg, Egg 5 dozen, Oil',cost:5420},
-        {id:9103,timestamp:fmt(new Date(today-2*864e5)),items:'Beef 5kg, Potato, Onion, Spices',cost:4980}
-    ];
-    appState.mealLogs = [];
-    for (let d=0; d<14; d++) {
-        const date = fmt(new Date(today - d*864e5));
-        appState.mealLogs.push({id:9200+d*2,date,shift:'Lunch',status:'Served',rawCount:11,weightedCount:11,stolen:0,menu:'Rice, Chicken Curry, Dal',note:''});
-        appState.mealLogs.push({id:9201+d*2,date,shift:'Dinner',status:'Served',rawCount:10,weightedCount:10,stolen:0,menu:'Rice, Fish Curry, Vegetables',note:''});
-    }
-    appState.notices = [
-        {id:9301,timestamp:fmt(today),text:'Welcome to the Hall Management System demo. This is sample data to show how the system works.',img:'',updated:false},
-        {id:9302,timestamp:fmt(new Date(today-864e5)),text:'Meal money deposit for this month should be completed by the 10th.',img:'',updated:false}
-    ];
-    appState.previousMonths = [
-        {month:'November 2026',manager:'Tanvir Hasan',duration:'1 Nov - 30 Nov',totalMeals:612,totalBazar:31840,rate:52.03}
-    ];
-}
 
 async function loadDataFromSupabase() {
     if (!db) return;
